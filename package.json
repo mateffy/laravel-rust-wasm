@@ -1,0 +1,29 @@
+{
+    "name": "laravel-rust-browser",
+    "version": "0.1.0",
+    "description": "Run a Laravel Rust app, compiled to WebAssembly (WASIX), in the browser.",
+    "license": "MIT",
+    "type": "module",
+    "bin": {
+        "laravel-rust-browser": "./bin/cli.mjs"
+    },
+    "exports": {
+        ".": "./src/runtime.js",
+        "./ui": "./src/ui.js",
+        "./ui.css": "./src/ui.css",
+        "./vite": "./src/vite.js"
+    },
+    "files": ["bin", "src", "patches", "site", "README.md", "LICENSE"],
+    "dependencies": {
+        "@wasmer/sdk": "0.19.1"
+    },
+    "peerDependencies": {
+        "vite": ">=6"
+    },
+    "peerDependenciesMeta": {
+        "vite": { "optional": true }
+    },
+    "engines": {
+        "node": ">=20"
+    }
+}

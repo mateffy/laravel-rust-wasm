@@ -1,0 +1,31 @@
+diff -ruN a/cap-primitives-4.0.3/src/rustix/fs/dir_utils.rs b/cap-primitives-4.0.3/src/rustix/fs/dir_utils.rs
+--- a/cap-primitives-4.0.3/src/rustix/fs/dir_utils.rs	2026-12-05 20:32:40
++++ b/cap-primitives-4.0.3/src/rustix/fs/dir_utils.rs	2026-12-05 20:32:40
+@@ -108,11 +108,27 @@
+ ) -> io::Result<fs::File> {
+     let _ = ambient_authority;
+ 
++    // WASIX: `std::fs` opens the directory read-only, and on WASI every file opened under it
++    // inherits only those rights, so nothing below it could be written. libc's `openat` keeps the
++    // rights the parent directory can pass on.
++    #[cfg(target_os = "wasi")]
++    {
++        let fd = rustix::fs::openat(
++            rustix::fs::CWD,
++            path,
++            OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
++            rustix::fs::Mode::empty(),
++        )?;
++        return Ok(fs::File::from(fd));
++    }
++
++    #[allow(unreachable_code)]
+     let mut options = fs::OpenOptions::new();
+     options.read(true);
+ 
+     // This is for `std::fs`, so we don't have `dir_required`, so set
+     // `O_DIRECTORY` manually.
++    #[cfg(not(target_os = "wasi"))]
+     options.custom_flags((OFlags::DIRECTORY | target_o_path()).bits() as i32);
+ 
+     options.open(path)

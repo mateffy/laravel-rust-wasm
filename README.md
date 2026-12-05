@@ -1,0 +1,161 @@
+# laravel-rust-browser
+
+Run a [Laravel Rust](https://laravel.com/rust/docs) app in a browser tab. The app, its HTTP server, and its SQLite databases run in the tab, compiled to WebAssembly ([WASIX](https://wasix.org)). No server is involved after the page loads.
+
+This package is experimental. It powers the [live demo of laravel-tenants](https://laravel-tenants.mateffy.org/demo/).
+
+It has two parts:
+
+- **A build command.** It compiles your app to WASIX and writes a bundle: `app.wasm`, `files.json`, and `manifest.json`. Your app does not change.
+- **A browser runtime.** It runs the bundle with the [Wasmer SDK](https://www.npmjs.com/package/@wasmer/sdk), runs setup commands such as migrations, starts the HTTP server, and shows the app in an iframe. A service worker sends the iframe's requests to the server. An optional interface shows the start steps and a console.
+
+## Requirements
+
+- An app that can use SQLite. The drivers for MySQL, PostgreSQL, Redis, and SQS do not build for WASIX.
+- [cargo-wasix](https://wasix.org) and wasixcc, to build:
+
+  ```bash
+  cargo install cargo-wasix wasixcc
+  wasixccenv download-all
+  wasixccenv install-executables ~/.cargo/bin
+  ```
+
+- A current Chrome, Edge, or Firefox, to run.
+
+## Build the bundle
+
+1. Build your app's frontend, so that `public/build` exists:
+
+   ```bash
+   npm run build
+   ```
+
+2. From the root of your app, build the bundle:
+
+   ```bash
+   npx laravel-rust-browser build --out web/public/bundle
+   ```
+
+The build works on a copy in `target/browser/app`. It changes these things in the copy only:
+
+- Laravel Rust keeps only the `database-sqlite` feature.
+- `mimalloc` is left out for WASIX, and `src/main.rs` gets the few functions that WASIX needs.
+- The crates that talk to the operating system, such as `tokio` and `libc`, come from the [WASIX registry](https://cargo-registry.wasix.org/).
+- Three crates get small fixes from `patches/`: `cap-primitives` (file rights), `crossterm` (no terminal), and `symlink` (no symbolic links).
+
+To change the defaults, add `laravel-rust-browser.json` to your app:
+
+```json
+{
+    "features": {
+        "laravel-rust": ["database-sqlite"],
+        "laravel-tenants": ["sqlite"]
+    },
+    "files": ["public", "resources/views"],
+    "directories": ["storage/app", "storage/tenants"]
+}
+```
+
+| Key | Default | What it is |
+|---|---|---|
+| `features` | `{ "laravel-rust": ["database-sqlite"] }` | The Cargo features that each crate keeps. |
+| `files` | `["public", "resources/views"]` | The directories that the app reads at runtime. They go into the bundle. |
+| `directories` | `["storage/app", "storage/framework"]` | Empty directories that the app writes to. |
+
+## Run it in a page
+
+1. Install the package in the project of your page, next to Vite:
+
+   ```bash
+   npm install laravel-rust-browser
+   ```
+
+2. Add the Vite plugin:
+
+   ```js
+   // vite.config.js
+   import { defineConfig } from 'vite';
+   import laravelRustBrowser from 'laravel-rust-browser/vite';
+
+   export default defineConfig({
+       base: '/demo/',
+       plugins: [laravelRustBrowser()],
+   });
+   ```
+
+3. Mount the app:
+
+   ```js
+   // main.js
+   import 'laravel-rust-browser/ui.css';
+   import { mountApp } from 'laravel-rust-browser/ui';
+
+   mountApp(document.getElementById('app'), {
+       bundle: 'bundle/',
+       env: { APP_NAME: 'My app', DATABASE_URL: 'sqlite://storage/app/database.sqlite?mode=rwc' },
+       setup: [{ args: ['migrate', '--force'], label: 'Create the database' }],
+   });
+   ```
+
+   Give the container the space of the app, such as `flex: 1; min-height: 0` in a full-height column.
+
+To build your own interface, use `startApp` from `laravel-rust-browser` instead. It takes the same options and returns the app's iframe.
+
+### Options
+
+| Option | Default | What it is |
+|---|---|---|
+| `bundle` | | The URL of the bundle directory. |
+| `env` | | Values for the app's `.env`. The runtime sets `APP_KEY` (new for each visit), `APP_URL` (the page's origin), `APP_ENV=local`, `SERVER_HOST`, `SERVER_PORT`, and `LOG_LEVEL` (`?log=debug` in the page URL). |
+| `setup` | `[['migrate', '--force']]` | Commands that run before the server. Each is a list of arguments, or `{ args, label }`. |
+| `port` | `8000` | The port of the server in the sandbox. |
+| `onStep(name, state, detail)` | | The steps are `download`, `runtime`, `setup:<n>`, and `serve`. |
+| `onLog(line)` | | Each line of output. |
+| `title`, `intro`, `footnote` | | The text of the start card (`mountApp` only). |
+| `onStatus(state, text)` | | `busy`, `ready`, or `error` (`mountApp` only). |
+
+`mountApp` returns `{ toggleConsole(open?) }`.
+
+### Vite plugin options
+
+| Option | Default | What it is |
+|---|---|---|
+| `rootOutDir` | `<outDir>-root` | Where `vite build` writes the files for the root of the site. |
+| `appPaths` | `[]` | Path prefixes of the app that may open in a tab of their own, such as `['/@']` for links to the app. While a page runs the app, the service worker sends them to it. |
+
+## Publish
+
+`vite build` writes the page to `dist/` and three files for the root of the site to `dist-root/`:
+
+```
+/wasmer-service-worker.js   the service worker
+/wasmer-host/host.html      the Wasmer SDK's host document
+/wasmer-host/host.js
+```
+
+Copy `dist/` to the page's path, such as `/demo/`, and `dist-root/` to the root of the site. Also copy the bundle, if it is not in `public/`.
+
+Static hosts such as GitHub Pages work. You do not need special headers: on the first visit, the page installs the service worker, which adds the cross-origin isolation headers, and loads once more.
+
+## How it works
+
+The service worker shares the origin of your site:
+
+- It adds `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` to the page and its Web Workers. The Wasmer runtime needs them for `SharedArrayBuffer`.
+- It sends the requests of the app's iframe, and of the paths in `appPaths`, to the server in the sandbox. Every other page of the site goes to the network unchanged.
+- It keeps the app's cookies. A service worker does not see the browser's cookies, and the browser ignores `Set-Cookie` on responses that a service worker makes. So sessions, logins, and CSRF protection work.
+- It sends `X-Forwarded-Host` and `X-Forwarded-Proto`, so the app builds its URLs on the page's origin. Laravel Rust trusts these headers when the app calls `middleware.trust_proxies(["*"])`, as it does on Laravel Cloud.
+- It sends `Sec-Fetch-Site`, from the referrer. Laravel's CSRF check trusts same-origin requests by it.
+- It removes `X-Frame-Options` from the app's responses, so the iframe can show the app.
+
+## Limits
+
+- **Data in the tab.** The data stays in the sandbox while the tab is open. A reload starts with new databases. Links to the app open only in the same browser, while the tab runs the app.
+- **One app per origin.** The service worker serves one app. A second tab, or a reload, replaces the app of the first tab.
+- **Download size.** The binary is about 20 MB.
+- **Alpha software.** The Wasmer SDK is in alpha. The WASIX toolchain is behind the newest Rust, so the build skips the app's `rust-version` check.
+- **Cookies only in the worker.** JavaScript in the app cannot read cookies with `document.cookie`.
+
+## License
+
+MIT

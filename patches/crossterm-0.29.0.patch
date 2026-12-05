@@ -1,0 +1,48 @@
+diff -ruN a/crossterm-0.29.0/src/terminal/sys.rs b/crossterm-0.29.0/src/terminal/sys.rs
+--- a/crossterm-0.29.0/src/terminal/sys.rs	2026-12-05 20:32:41
++++ b/crossterm-0.29.0/src/terminal/sys.rs	2026-12-05 20:32:41
+@@ -25,3 +25,32 @@
+ pub mod file_descriptor;
+ #[cfg(unix)]
+ mod unix;
++
++// WASIX has no terminal control: every call reports that it is not supported.
++#[cfg(target_os = "wasi")]
++mod wasi {
++    use std::io;
++
++    use crate::terminal::WindowSize;
++
++    fn unsupported<T>() -> io::Result<T> {
++        Err(io::Error::new(io::ErrorKind::Unsupported, "no terminal under WASIX"))
++    }
++    pub(crate) fn is_raw_mode_enabled() -> bool {
++        false
++    }
++    pub(crate) fn enable_raw_mode() -> io::Result<()> {
++        unsupported()
++    }
++    pub(crate) fn disable_raw_mode() -> io::Result<()> {
++        Ok(())
++    }
++    pub(crate) fn size() -> io::Result<(u16, u16)> {
++        unsupported()
++    }
++    pub(crate) fn window_size() -> io::Result<WindowSize> {
++        unsupported()
++    }
++}
++#[cfg(target_os = "wasi")]
++pub(crate) use self::wasi::{disable_raw_mode, enable_raw_mode, is_raw_mode_enabled, size, window_size};
+diff -ruN a/crossterm-0.29.0/src/terminal.rs b/crossterm-0.29.0/src/terminal.rs
+--- a/crossterm-0.29.0/src/terminal.rs	2026-12-05 20:32:41
++++ b/crossterm-0.29.0/src/terminal.rs	2026-12-05 20:32:41
+@@ -105,7 +105,7 @@
+ ///
+ /// Please have a look at the [raw mode](./index.html#raw-mode) section.
+ pub fn is_raw_mode_enabled() -> io::Result<bool> {
+-    #[cfg(unix)]
++    #[cfg(any(unix, target_os = "wasi"))]
+     {
+         Ok(sys::is_raw_mode_enabled())
+     }
