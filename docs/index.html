@@ -53,6 +53,8 @@
   .logo { display: inline-flex; align-items: center; gap: 10px; font: 700 20px var(--mono); text-decoration: none; color: var(--ink); background: var(--violet); border: var(--line); box-shadow: var(--shadow-sm); padding: 4px 12px; }
   .logo i { width: 12px; height: 12px; border: 3px solid var(--ink); display: inline-block; position: relative; }
   .logo i::after { content: ""; position: absolute; inset: 2px; background: var(--ink); }
+  .brand { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+  .brand-note { margin: 0; font: 400 12px "Space Mono", monospace; color: #3a3a3a; }
   .nav-links { display: flex; flex-wrap: wrap; gap: 10px; }
   .nav-links a { font-weight: 700; text-decoration: none; border: var(--line); background: var(--white); padding: 6px 12px; box-shadow: var(--shadow-sm); transition: transform .08s, box-shadow .08s; }
   .nav-links a:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
@@ -294,7 +296,10 @@
 
 <header class="wrap top">
   <nav aria-label="Sections">
-    <a class="logo" href="#top"><i></i>laravel-rust-wasm</a>
+    <div class="brand">
+      <a class="logo" href="#top"><i></i>laravel-rust-wasm</a>
+      <p class="brand-note">Third-party package, not an official Laravel product.</p>
+    </div>
     <div class="nav-links">
       <a class="opt" href="#why">Why</a>
       <a class="opt" href="#how">Architecture</a>
