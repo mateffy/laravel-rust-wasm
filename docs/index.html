@@ -7,9 +7,7 @@
 <title>laravel-rust-wasm · Laravel Rust directly in the browser</title>
 <meta name="description" content="Compile a Laravel Rust app to WebAssembly and run it, with its HTTP server and SQLite database, directly in the browser. No server after the page loads.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='1.5' y='1.5' width='29' height='29' fill='%23b8a6ff' stroke='black' stroke-width='3'/><rect x='7' y='7' width='18' height='18' fill='none' stroke='black' stroke-width='3'/><rect x='13' y='13' width='6' height='6' fill='black'/></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/fonts.css">
 <style>
   :root {
     --ink: #000;
@@ -245,6 +243,15 @@
   footer { background: var(--ink); color: var(--paper); border-top: var(--line); padding: 40px 0; margin-top: 40px; }
   footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; font: 400 14px var(--mono); }
   footer a { color: var(--paper); }
+  footer .legal { flex-basis: 100%; margin: 0; }
+  .other { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 28px; align-items: center; background: var(--white); border: var(--line); box-shadow: var(--shadow); padding: 24px; }
+  .other h3 { margin: 0 0 6px; font: 700 24px var(--mono); }
+  .other p { margin: 0; }
+  .other .links { display: flex; flex-wrap: wrap; gap: 10px; }
+  .other .links a { font-weight: 700; text-decoration: none; border: var(--line); background: var(--white); padding: 6px 12px; box-shadow: var(--shadow-sm); }
+  .other .links a:first-child { background: var(--yellow); }
+  .other .links a:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+  @media (max-width: 760px) { .other { grid-template-columns: minmax(0, 1fr); } }
   footer .disclaimer { flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.6; color: #b9b5aa; }
 
   @media (max-width: 980px) {
@@ -606,7 +613,7 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
         <a href="#r-build">Build settings</a>
         <a href="#r-copy">What the build changes</a>
         <a href="#r-options">Runtime options</a>
-        <a href="#r-persist">Keep data</a>
+        <a href="#r-persist">Persist data</a>
         <a href="#r-vite">Vite plugin</a>
         <a href="#r-publish">Publish</a>
         <a href="#r-limits">Limits</a>
@@ -677,7 +684,7 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
               <tr><td><code>onStep(name, state, detail)</code></td><td></td><td>The steps are <code>download</code>, <code>runtime</code>, <code>setup:&lt;n&gt;</code>, and <code>serve</code>.</td></tr>
               <tr><td><code>onLog(line)</code></td><td></td><td>Each line of output.</td></tr>
               <tr><td><code>title</code>, <code>intro</code>, <code>footnote</code></td><td></td><td>The text of the start card. <code>mountApp</code> only.</td></tr>
-              <tr><td><code>persist</code></td><td><code>false</code></td><td>Keep the app's files in this browser between visits. <code>true</code>, or <code>{ key, paths }</code>. See <a href="#r-persist">Keep data between visits</a>.</td></tr>
+              <tr><td><code>persist</code></td><td><code>false</code></td><td>Persist the app's files in this browser between visits. <code>true</code>, or <code>{ key, paths }</code>. See <a href="#r-persist">Persist data between visits</a>.</td></tr>
               <tr><td><code>onStatus(state, text)</code></td><td></td><td><code>busy</code>, <code>ready</code>, or <code>error</code>. <code>mountApp</code> only.</td></tr>
             </tbody>
           </table></div>
@@ -685,7 +692,7 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
         </article>
 
         <article class="doc" id="r-persist">
-          <h3>Keep data between visits</h3>
+          <h3>Persist data between visits</h3>
           <p>With <code>persist</code>, the data of the app stays in the browser: come back later, and it is still there. The <a href="/demo/">demo</a> keeps its guestbook this way.</p>
           <div class="code"><div class="file">main.js</div><pre><span class="f">startApp</span>({
     bundle: <span class="s">'bundle/'</span>,
@@ -740,12 +747,33 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
   </div>
 </section>
 
+<section id="more">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-no">More</span>
+      <h2>Other Laravel Rust packages</h2>
+    </div>
+    <div class="other">
+      <div>
+        <h3>laravel-tenants</h3>
+        <p>Database-per-tenant multi-tenancy for Laravel Rust, on PostgreSQL, MySQL, MariaDB, or SQLite. Its live demo runs with laravel-rust-wasm.</p>
+      </div>
+      <div class="links">
+        <a href="https://laravel-tenants.mateffy.org">Website</a>
+        <a href="https://laravel-tenants.mateffy.org/demo/">Demo</a>
+        <a href="https://github.com/mateffy/laravel-rust-tenants">GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
 </main>
 
 <footer>
   <div class="wrap">
     <span>laravel-rust-wasm 0.1.1 · MIT</span>
     <span><a href="https://github.com/mateffy/laravel-rust-wasm">GitHub</a> · <a href="https://laravel.com/rust/docs">Laravel Rust</a> · <a href="https://wasix.org">WASIX</a> · <a href="https://wasmer.io">Wasmer</a></span>
+    <p class="legal">© 2026 <a href="https://mateffy.org">Lukas Mateffy</a> · <a href="/legal/">Legal and privacy</a></p>
     <p class="disclaimer">laravel-rust-wasm is an independent project. It is not an official Laravel product. It is not affiliated with or endorsed by Laravel or the Laravel team. "Laravel" is a trademark of Laravel Holdings Inc.</p>
   </div>
 </footer>

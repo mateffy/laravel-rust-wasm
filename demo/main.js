@@ -1,4 +1,5 @@
 // The live demo: boots the example app (../example) in the browser.
+import './fonts.css';
 import { clearPersisted, startApp } from 'laravel-rust-wasm';
 
 const screen = document.querySelector('[data-screen]');
@@ -10,6 +11,8 @@ const steps = document.querySelector('[data-steps]');
 const LINES = 400;
 const BUNDLE = 'bundle/';
 const reset = document.querySelector('[data-reset]');
+const cardSteps = document.querySelector('[data-card-steps]');
+const consoleToggle = document.querySelector('[data-console-toggle]');
 let done = 0;
 
 for (const cell of steps.children) cell.dataset.label = cell.textContent;
@@ -34,17 +37,29 @@ function status(state, text) {
 
 function onStep(name, state, detail) {
     const cell = steps.querySelector(`[data-step="${name}"]`);
+    const item = cardSteps.querySelector(`[data-step="${name}"]`);
     if (state === 'progress') {
-        cell.textContent = `download ${Math.round((detail.received / detail.total) * 100)}%`;
+        const percent = `${Math.round((detail.received / detail.total) * 100)}%`;
+        cell.textContent = `download ${percent}`;
+        item.lastElementChild.textContent = percent;
         return;
     }
     cell.dataset.state = state;
+    item.dataset.state = state;
+    item.lastElementChild.textContent = state === 'done' ? detail : state === 'active' ? '…' : '';
     if (state === 'done') {
         done += 1;
         cell.textContent = `${cell.dataset.label} ${detail}`;
         write(`[${done}/5] ${cell.dataset.label} in ${detail}`, 'step');
     }
 }
+
+// The console and the steps bar are shown at first; the header button hides them.
+consoleToggle.addEventListener('click', () => {
+    const shown = consoleToggle.getAttribute('aria-pressed') !== 'true';
+    consoleToggle.setAttribute('aria-pressed', String(shown));
+    document.body.dataset.console = shown ? 'on' : 'off';
+});
 
 // Before the app runs, there is nothing to stop; once it runs, `app.forget()` also stops its saving.
 let app;
@@ -87,6 +102,7 @@ try {
     status('error', 'the app did not start');
     write(`error: ${error.message}`, 'err');
     steps.querySelector('[data-state="active"]')?.setAttribute('data-state', 'error');
+    cardSteps.querySelector('[data-state="active"]')?.setAttribute('data-state', 'error');
     const message = document.createElement('p');
     message.className = 'error';
     message.textContent = `The app did not start: ${error.message}`;

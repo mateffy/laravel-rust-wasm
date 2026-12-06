@@ -7,9 +7,6 @@
 <title>Live demo · laravel-rust-wasm</title>
 <meta name="description" content="The Laravel Rust starter app, with a guestbook, running directly in your browser.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='1.5' y='1.5' width='29' height='29' fill='%23b8a6ff' stroke='black' stroke-width='3'/><rect x='7' y='7' width='18' height='18' fill='none' stroke='black' stroke-width='3'/><rect x='13' y='13' width='6' height='6' fill='black'/></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" crossorigin="anonymous">
 <style>
   :root {
     --ink: #000;
@@ -40,6 +37,9 @@
   .led[data-state="error"] { background: var(--red); }
   @keyframes blink { 50% { opacity: .25; } }
   .bar .reset { font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: .04em; background: var(--paper); color: var(--ink); border: 2px solid var(--paper); padding: 3px 8px; cursor: pointer; white-space: nowrap; }
+  .bar .toggle { font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: .04em; background: transparent; color: var(--paper); border: 2px solid var(--paper); padding: 3px 8px; cursor: pointer; white-space: nowrap; }
+  .bar .toggle[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+  body[data-console="off"] .steps-bar, body[data-console="off"] .log { display: none; }
   .bar a.how { font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--paper); white-space: nowrap; }
 
   .screen { flex: 1; min-height: 0; position: relative; background: var(--paper); background-image: linear-gradient(rgba(0,0,0,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,.07) 1px, transparent 1px); background-size: 24px 24px; }
@@ -48,6 +48,13 @@
   .intro .kicker { margin: 0 0 12px; font: 700 13px var(--mono); }
   .intro h1 { margin: 0 0 10px; font-size: clamp(28px, 5vw, 40px); line-height: 1.08; letter-spacing: -.025em; }
   .intro p { margin: 0; }
+  .intro-steps { list-style: none; margin: 18px 0 0; padding: 0; border: var(--line); }
+  .intro-steps li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; border-top: var(--hair); font: 700 13px var(--mono); }
+  .intro-steps li:first-child { border-top: 0; }
+  .intro-steps li span { font-weight: 400; }
+  .intro-steps li[data-state="active"] { background: var(--yellow); }
+  .intro-steps li[data-state="done"] { background: var(--green); }
+  .intro-steps li[data-state="error"] { background: var(--red); }
   .intro .error { margin-top: 16px; padding: 10px 12px; background: var(--red); border: var(--line); font-weight: 700; }
 
   .steps-bar { flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-top: var(--line); }
@@ -72,6 +79,7 @@
 <header class="bar">
   <a class="logo" href="/"><i></i><span>laravel-rust-wasm</span></a>
   <span class="addr"><b class="led" data-led></b><span data-address>starting the app in your browser…</span></span>
+  <button class="toggle" type="button" data-console-toggle aria-pressed="true" aria-controls="console">Console</button>
   <button class="reset" type="button" data-reset>Reset data</button>
   <a class="how" href="/#how">How it works</a>
 </header>
@@ -81,13 +89,20 @@
     <p class="kicker">$ laravel-rust-wasm boot ./bundle</p>
     <h1>The Laravel Rust starter app, with a guestbook.</h1>
     <p>This page downloads the app and starts its HTTP server and SQLite database directly in your browser. Sign the guestbook: the entry goes into the database here, and the server's log below shows each request. The database stays in this browser: come back later, and your entries are still there.</p>
+    <ol class="intro-steps" data-card-steps>
+      <li data-step="download">Download the app<span></span></li>
+      <li data-step="runtime">Start the WebAssembly runtime<span></span></li>
+      <li data-step="setup:0">Migrate the database<span></span></li>
+      <li data-step="setup:1">Seed the guestbook<span></span></li>
+      <li data-step="serve">Start the HTTP server<span></span></li>
+    </ol>
   </section>
 </main>
 
 <ol class="steps-bar" data-steps>
   <li data-step="download">download</li><li data-step="runtime">runtime</li><li data-step="setup:0">migrate</li><li data-step="setup:1">seed</li><li data-step="serve">serve</li>
 </ol>
-<pre class="log" data-log aria-live="polite"><span class="c"># the server's output appears here</span></pre>
+<pre class="log" id="console" data-log aria-live="polite"><span class="c"># the server's output appears here</span></pre>
 
 <script type="module" src="./main.js"></script>
 </body>

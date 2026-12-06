@@ -53,7 +53,7 @@ document.body.append(app.iframe);   // the app, served from the browser
 2. [Requirements](#requirements)
 3. [Build the bundle](#build-the-bundle)
 4. [Run it in a page](#run-it-in-a-page)
-5. [Keep data between visits](#keep-data-between-visits)
+5. [Persist data between visits](#persist-data-between-visits)
 6. [Publish](#publish)
 7. [How it works](#how-it-works)
 8. [Limits](#limits)
@@ -193,7 +193,7 @@ To build your own interface, use `startApp` from `laravel-rust-wasm` instead. It
 | `onStep(name, state, detail)` | | The steps are `download`, `runtime`, `setup:<n>`, and `serve`. |
 | `onLog(line)` | | Each line of output. |
 | `title`, `intro`, `footnote` | | The text of the start card (`mountApp` only). |
-| `persist` | `false` | Keep the app's files in this browser between visits. `true`, or `{ key, paths }`. See [Keep data between visits](#keep-data-between-visits). |
+| `persist` | `false` | Persist the app's files in this browser between visits. `true`, or `{ key, paths }`. See [Persist data between visits](#persist-data-between-visits). |
 | `onStatus(state, text)` | | `busy`, `ready`, or `error` (`mountApp` only). |
 
 `mountApp` returns `{ toggleConsole(open?) }`.
@@ -207,7 +207,7 @@ To build your own interface, use `startApp` from `laravel-rust-wasm` instead. It
 
 ---
 
-## Keep data between visits
+## Persist data between visits
 
 With `persist`, the data of the app stays in the browser: come back later, and it is still there.
 
