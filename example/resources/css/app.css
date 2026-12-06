@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+@import '@fontsource/space-grotesk/latin-500.css';
+@import '@fontsource/space-grotesk/latin-700.css';
+@import '@fontsource/space-mono/latin-400.css';
+@import '@fontsource/space-mono/latin-700.css';
 
 @source '../js';
 
@@ -11,4 +15,29 @@
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+
+    /* The guestbook uses the look of the laravel-rust-wasm website. */
+    --font-grotesk: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Space Mono', ui-monospace, monospace;
+    --color-ink: #000;
+    --color-paper: #fff8e7;
+    --color-violet: #b8a6ff;
+    --color-yellow: #ffde59;
+    --color-green: #8ff0a4;
+    --color-red: #ff6b6b;
+}
+
+/* Graph paper: a fine grid and a coarse one. */
+.graph-paper {
+    background-color: var(--color-paper);
+    background-image:
+        linear-gradient(rgba(0, 0, 0, 0.09) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.09) 1px, transparent 1px),
+        linear-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.035) 1px, transparent 1px);
+    background-size:
+        96px 96px,
+        96px 96px,
+        12px 12px,
+        12px 12px;
 }
