@@ -2,6 +2,23 @@
     "name": "laravel-rust-wasm",
     "version": "0.1.0",
     "description": "Run a Laravel Rust app, compiled to WebAssembly (WASIX), in the browser.",
+    "keywords": [
+        "laravel",
+        "laravel-rust",
+        "wasm",
+        "wasix",
+        "webassembly",
+        "browser",
+        "vite-plugin"
+    ],
+    "homepage": "https://laravel-rust-wasm.mateffy.org",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/mateffy/laravel-rust-wasm.git"
+    },
+    "bugs": {
+        "url": "https://github.com/mateffy/laravel-rust-wasm/issues"
+    },
     "license": "MIT",
     "type": "module",
     "bin": {
@@ -13,7 +30,14 @@
         "./ui.css": "./src/ui.css",
         "./vite": "./src/vite.js"
     },
-    "files": ["bin", "src", "patches", "site", "README.md", "LICENSE"],
+    "files": [
+        "bin",
+        "src",
+        "patches",
+        "site",
+        "README.md",
+        "LICENSE"
+    ],
     "dependencies": {
         "@wasmer/sdk": "0.19.1"
     },
@@ -21,7 +45,9 @@
         "vite": ">=6"
     },
     "peerDependenciesMeta": {
-        "vite": { "optional": true }
+        "vite": {
+            "optional": true
+        }
     },
     "engines": {
         "node": ">=20"

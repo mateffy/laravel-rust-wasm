@@ -41,7 +41,7 @@ cargo add laravel-rust-wasm
 - `laravel_rust_wasm::in_browser()` tells app code whether it runs in a tab, such as to skip sending mail.
 - On WASIX, the crate provides the symbols that SQLite and `getrandom` need. Without the crate, the build adds them to a copy of `src/main.rs`.
 
-The runtime sets `LARAVEL_RUST_WASM=true` in the app's `.env`, which the provider reads. The [crate's README](crate/README.md) has the details.
+The runtime sets `LARAVEL_RUST_WASM=true` in the app's `.env`, which the provider reads. The [crate's README](https://github.com/mateffy/laravel-rust-wasm/tree/main/crate) has the details.
 
 ## Build the bundle
 
