@@ -23,7 +23,7 @@
 
 ---
 
-**Run a Laravel Rust app directly in the browser with WebAssembly.**
+**Run a Laravel Rust app directly in the browser using WebAssembly.**
 
 This crate is the Rust side of [laravel-rust-wasm](https://laravel-rust-wasm.mateffy.org). The npm package of the same name builds the app and runs it in the browser. This crate goes into the app.
 

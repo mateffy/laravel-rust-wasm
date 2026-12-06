@@ -1,7 +1,7 @@
 {
     "name": "laravel-rust-wasm",
     "version": "0.1.0",
-    "description": "Run a Laravel Rust app directly in the browser with WebAssembly.",
+    "description": "Run a Laravel Rust app directly in the browser using WebAssembly.",
     "keywords": [
         "laravel",
         "laravel-rust",

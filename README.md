@@ -23,7 +23,7 @@
 
 ---
 
-**Run a Laravel Rust app directly in the browser with WebAssembly.**
+**Run a Laravel Rust app directly in the browser using WebAssembly.**
 
 The app, its HTTP server, and its SQLite databases run in the tab, compiled to [WASIX](https://wasix.org). After the page loads, no server is involved. Each visitor gets an instance of their own.
 
