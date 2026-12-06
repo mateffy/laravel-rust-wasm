@@ -1,6 +1,6 @@
 // Compiles a Laravel Rust app to WASIX and bundles it for the browser runtime.
 //
-// The app itself does not change: the build works on a copy in <app>/target/browser/app. There it
+// The app itself does not change: the build works on a copy in <app>/target/wasm/app. There it
 // limits the app to SQLite, adds what WASIX needs to src/main.rs, swaps in the WASIX builds of the
 // crates that talk to the operating system, applies the fixes in patches/, and compiles with
 // cargo-wasix. The bundle (app.wasm, files.json, manifest.json) goes to the output directory.
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const patchDirectory = join(here, '../patches');
 
-/** The defaults, which `laravel-rust-browser.json` in the app can change. */
+/** The defaults, which `laravel-rust-wasm.json` in the app can change. */
 export const defaults = {
     // The Cargo features each crate keeps. Drivers other than SQLite don't build for WASIX.
     features: { 'laravel-rust': ['database-sqlite'] },
@@ -41,7 +41,7 @@ const wasixCrates = {
 // Added to src/main.rs of the copy.
 const mainAdditions = `
 
-// Added by laravel-rust-browser for the WASIX build.
+// Added by laravel-rust-wasm for the WASIX build.
 #[cfg(target_os = "wasi")]
 mod laravel_rust_browser_wasix {
     /// SQLite for WebAssembly is built without extension loading, but sqlx links to it.
@@ -75,7 +75,7 @@ function run(command, args, options = {}) {
 }
 
 function readConfig(app) {
-    const path = join(app, 'laravel-rust-browser.json');
+    const path = join(app, 'laravel-rust-wasm.json');
     const config = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {};
     return {
         features: { ...defaults.features, ...config.features },
@@ -98,10 +98,18 @@ function copyApp(app, copy) {
     if (existsSync(join(app, 'public/build'))) cpSync(join(app, 'public/build'), join(copy, 'public/build'), { recursive: true });
 }
 
+/**
+ * Path dependencies outside the app, such as `path = "../my-crate"`, point at the same directory
+ * from the copy. Paths inside the app stay relative, so the copy builds its own patched files.
+ */
+function outsidePaths(manifest, app) {
+    return manifest.replace(/(\bpath\s*=\s*")(\.\.[^"]*)(")/g, (_, start, path, end) => `${start}${resolve(app, path)}${end}`);
+}
+
 /** Moves `mimalloc` to non-WASI targets, keeps only the given features, adds the WASIX crates. */
-function rewriteManifest(copy, config, vendored) {
+function rewriteManifest(app, copy, config, vendored) {
     const path = join(copy, 'Cargo.toml');
-    let manifest = readFileSync(path, 'utf8');
+    let manifest = outsidePaths(readFileSync(path, 'utf8'), app);
 
     for (const [crate, features] of Object.entries(config.features)) {
         const line = new RegExp(`^(${crate} = \\{[^\\n]*features = )\\[[^\\]]*\\]`, 'm');
@@ -118,7 +126,7 @@ function rewriteManifest(copy, config, vendored) {
     }
 
     manifest = addToSection(manifest, `[target.'cfg(target_os = "wasi")'.dependencies]`, ['getrandom = "0.4"', 'libc = "0.2"']);
-    manifest += '\n# WASIX builds (laravel-rust-browser)\n[patch.crates-io]\n';
+    manifest += '\n# WASIX builds (laravel-rust-wasm)\n[patch.crates-io]\n';
     for (const [key, spec] of Object.entries(wasixCrates)) {
         const [name, version] = Array.isArray(spec) ? spec : [key, spec];
         const pkg = name === key ? '' : `package = "${name}", `;
@@ -199,15 +207,15 @@ function bundle(copy, binary, out, config) {
 }
 
 /** Builds the bundle of the app at `app` into `out`. */
-export function build({ app = '.', out = 'dist/laravel-rust-browser' } = {}) {
+export function build({ app = '.', out = 'dist/laravel-rust-wasm' } = {}) {
     const root = resolve(app);
     const output = resolve(out);
-    const copy = join(root, 'target/browser/app');
+    const copy = join(root, 'target/wasm/app');
     const config = readConfig(root);
 
     copyApp(root, copy);
     const vendored = vendorPatchedCrates(root, copy);
-    const binary = rewriteManifest(copy, config, vendored);
+    const binary = rewriteManifest(root, copy, config, vendored);
     rewriteMain(copy);
 
     // A lockfile that resolves to the WASIX versions. tokio-util 0.7.16+ needs a newer tokio.

@@ -1,4 +1,4 @@
-# laravel-rust-browser
+# laravel-rust-wasm
 
 Run a [Laravel Rust](https://laravel.com/rust/docs) app in a browser tab. The app, its HTTP server, and its SQLite databases run in the tab, compiled to WebAssembly ([WASIX](https://wasix.org)). No server is involved after the page loads.
 
@@ -33,17 +33,18 @@ It has two parts:
 2. From the root of your app, build the bundle:
 
    ```bash
-   npx laravel-rust-browser build --out web/public/bundle
+   npx laravel-rust-wasm build --out web/public/bundle
    ```
 
-The build works on a copy in `target/browser/app`. It changes these things in the copy only:
+The build works on a copy in `target/wasm/app`. It changes these things in the copy only:
 
 - Laravel Rust keeps only the `database-sqlite` feature.
+- Path dependencies outside the app, such as `path = "../my-crate"`, point at the same directory as before.
 - `mimalloc` is left out for WASIX, and `src/main.rs` gets the few functions that WASIX needs.
 - The crates that talk to the operating system, such as `tokio` and `libc`, come from the [WASIX registry](https://cargo-registry.wasix.org/).
 - Three crates get small fixes from `patches/`: `cap-primitives` (file rights), `crossterm` (no terminal), and `symlink` (no symbolic links).
 
-To change the defaults, add `laravel-rust-browser.json` to your app:
+To change the defaults, add `laravel-rust-wasm.json` to your app:
 
 ```json
 {
@@ -67,7 +68,7 @@ To change the defaults, add `laravel-rust-browser.json` to your app:
 1. Install the package in the project of your page, next to Vite:
 
    ```bash
-   npm install laravel-rust-browser
+   npm install laravel-rust-wasm
    ```
 
 2. Add the Vite plugin:
@@ -75,11 +76,11 @@ To change the defaults, add `laravel-rust-browser.json` to your app:
    ```js
    // vite.config.js
    import { defineConfig } from 'vite';
-   import laravelRustBrowser from 'laravel-rust-browser/vite';
+   import laravelRustWasm from 'laravel-rust-wasm/vite';
 
    export default defineConfig({
        base: '/demo/',
-       plugins: [laravelRustBrowser()],
+       plugins: [laravelRustWasm()],
    });
    ```
 
@@ -87,8 +88,8 @@ To change the defaults, add `laravel-rust-browser.json` to your app:
 
    ```js
    // main.js
-   import 'laravel-rust-browser/ui.css';
-   import { mountApp } from 'laravel-rust-browser/ui';
+   import 'laravel-rust-wasm/ui.css';
+   import { mountApp } from 'laravel-rust-wasm/ui';
 
    mountApp(document.getElementById('app'), {
        bundle: 'bundle/',
@@ -99,7 +100,7 @@ To change the defaults, add `laravel-rust-browser.json` to your app:
 
    Give the container the space of the app, such as `flex: 1; min-height: 0` in a full-height column.
 
-To build your own interface, use `startApp` from `laravel-rust-browser` instead. It takes the same options and returns the app's iframe.
+To build your own interface, use `startApp` from `laravel-rust-wasm` instead. It takes the same options and returns the app's iframe.
 
 ### Options
 

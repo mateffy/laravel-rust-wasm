@@ -1,11 +1,11 @@
 {
-    "name": "laravel-rust-browser",
+    "name": "laravel-rust-wasm",
     "version": "0.1.0",
     "description": "Run a Laravel Rust app, compiled to WebAssembly (WASIX), in the browser.",
     "license": "MIT",
     "type": "module",
     "bin": {
-        "laravel-rust-browser": "./bin/cli.mjs"
+        "laravel-rust-wasm": "./bin/cli.mjs"
     },
     "exports": {
         ".": "./src/runtime.js",

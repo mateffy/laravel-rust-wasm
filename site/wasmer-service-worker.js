@@ -1,6 +1,6 @@
 /*
  * The HTTP ingress of @wasmer/sdk (copied from @wasmer/sdk/dist/service-worker.js), with these
- * changes for Laravel Rust apps (laravel-rust-browser):
+ * changes for Laravel Rust apps (laravel-rust-wasm):
  *
  * - It shares the origin of the website. Only the app's iframe (the one nested document) and the
  *   requests it makes go to the guest; every other page and request goes to the network.
@@ -18,7 +18,7 @@
  *   itself (in Cache Storage, which survives the worker being stopped) and sends them with each
  *   request. Without it, Laravel's session, and with it the CSRF check and login, would not work.
  */
-const COOKIE_CACHE = 'laravel-rust-browser-cookies';
+const COOKIE_CACHE = 'laravel-rust-wasm-cookies';
 // The host document of the SDK. The SDK asks for /.wasmer/host.html; vite.config.js changes that,
 // because GitHub Pages doesn't deploy a folder whose name starts with a dot.
 const HOST_PATH = '/wasmer-host/';

@@ -1,4 +1,4 @@
-// A Vite plugin for pages that run an app with laravel-rust-browser.
+// A Vite plugin for pages that run an app with laravel-rust-wasm.
 //
 // The service worker serves the app at the root of the origin, so it and the SDK's host document
 // live at the root of the site, not under the page's `base`:
@@ -53,12 +53,12 @@ function copySdkFiles(assets) {
  * - `appPaths`: path prefixes of the app that may open in a tab of their own, such as `['/@']` for
  *   shared links. While a page runs the app, the service worker sends them to it.
  */
-export default function laravelRustBrowser({ rootOutDir, appPaths = [] } = {}) {
+export default function laravelRustWasm({ rootOutDir, appPaths = [] } = {}) {
     let config;
     return {
-        name: 'laravel-rust-browser',
+        name: 'laravel-rust-wasm',
         config: (userConfig) => ({
-            optimizeDeps: { exclude: ['@wasmer/sdk', 'laravel-rust-browser'] },
+            optimizeDeps: { exclude: ['@wasmer/sdk', 'laravel-rust-wasm'] },
             // The SDK's files may be outside the project, such as when this package is linked.
             server: {
                 fs: { allow: [resolve(userConfig.root ?? process.cwd()), resolve(here, '..'), resolve(sdkDirectory(), '..')] },
@@ -90,7 +90,7 @@ export default function laravelRustBrowser({ rootOutDir, appPaths = [] } = {}) {
                 mkdirSync(dirname(join(root, path)), { recursive: true });
                 writeFileSync(join(root, path), contents);
             }
-            config.logger.info(`laravel-rust-browser: copy ${root} to the root of the site.`);
+            config.logger.info(`laravel-rust-wasm: copy ${root} to the root of the site.`);
         },
     };
 }

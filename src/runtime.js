@@ -1,4 +1,4 @@
-// Runs a Laravel Rust app, built with `laravel-rust-browser build`, in the browser tab. The Wasmer
+// Runs a Laravel Rust app, built with `laravel-rust-wasm build`, in the browser tab. The Wasmer
 // runtime executes the binary in a sandbox, and the service worker sends the requests of the app's
 // iframe to the server in that sandbox.
 import { Wasmer } from '@wasmer/sdk/browser';
@@ -13,15 +13,15 @@ const COLOURS = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
  */
 export async function ensureIsolated({ serviceWorker = '/wasmer-service-worker.js' } = {}) {
     if (crossOriginIsolated) {
-        sessionStorage.removeItem('laravel-rust-browser:reload');
+        sessionStorage.removeItem('laravel-rust-wasm:reload');
         return;
     }
-    if (!('serviceWorker' in navigator) || sessionStorage.getItem('laravel-rust-browser:reload')) {
+    if (!('serviceWorker' in navigator) || sessionStorage.getItem('laravel-rust-wasm:reload')) {
         throw new Error('This browser does not allow the cross-origin isolation that the WebAssembly threads need.');
     }
     await navigator.serviceWorker.register(serviceWorker, { scope: '/', type: 'module', updateViaCache: 'none' });
     await navigator.serviceWorker.ready;
-    sessionStorage.setItem('laravel-rust-browser:reload', '1');
+    sessionStorage.setItem('laravel-rust-wasm:reload', '1');
     location.reload();
     await new Promise(() => {});
 }

@@ -3,10 +3,10 @@ import { parseArgs } from 'node:util';
 
 import { build } from '../src/build.mjs';
 
-const usage = `Usage: laravel-rust-browser build [--app <dir>] [--out <dir>]
+const usage = `Usage: laravel-rust-wasm build [--app <dir>] [--out <dir>]
 
 Compiles the Laravel Rust app in --app (default: .) to WASIX and writes the bundle
-(app.wasm, files.json, manifest.json) to --out (default: dist/laravel-rust-browser).
+(app.wasm, files.json, manifest.json) to --out (default: dist/laravel-rust-wasm).
 
 Needs cargo-wasix and wasixcc:
   cargo install cargo-wasix wasixcc
