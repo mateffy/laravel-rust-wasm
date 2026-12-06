@@ -100,7 +100,7 @@ To change the defaults, add `laravel-rust-wasm.json` to your app:
 
    Give the container the space of the app, such as `flex: 1; min-height: 0` in a full-height column.
 
-To build your own interface, use `startApp` from `laravel-rust-wasm` instead. It takes the same options and returns the app's iframe.
+To build your own interface, use `startApp` from `laravel-rust-wasm` instead. It takes the same options and returns `{ iframe, url, sandbox }`, plus `save()` and `forget()` with `persist`.
 
 ### Options
 
@@ -108,11 +108,12 @@ To build your own interface, use `startApp` from `laravel-rust-wasm` instead. It
 |---|---|---|
 | `bundle` | | The URL of the bundle directory. |
 | `env` | | Values for the app's `.env`. The runtime sets `APP_KEY` (new for each visit), `APP_URL` (the page's origin), `APP_ENV=local`, `SERVER_HOST`, `SERVER_PORT`, and `LOG_LEVEL` (`?log=debug` in the page URL). |
-| `setup` | `[['migrate', '--force']]` | Commands that run before the server. Each is a list of arguments, or `{ args, label }`. |
+| `setup` | `[['migrate', '--force']]` | Commands that run before the server. Each is a list of arguments, or `{ args, label, once }`. A command with `once` runs only when no saved data was restored, such as `db:seed`. |
 | `port` | `8000` | The port of the server in the sandbox. |
 | `onStep(name, state, detail)` | | The steps are `download`, `runtime`, `setup:<n>`, and `serve`. |
 | `onLog(line)` | | Each line of output. |
 | `title`, `intro`, `footnote` | | The text of the start card (`mountApp` only). |
+| `persist` | `false` | Keep the app's files in this browser between visits. `true`, or `{ key, paths }`. See [Keep data between visits](#keep-data-between-visits). |
 | `onStatus(state, text)` | | `busy`, `ready`, or `error` (`mountApp` only). |
 
 `mountApp` returns `{ toggleConsole(open?) }`.
@@ -123,6 +124,24 @@ To build your own interface, use `startApp` from `laravel-rust-wasm` instead. It
 |---|---|---|
 | `rootOutDir` | `<outDir>-root` | Where `vite build` writes the files for the root of the site. |
 | `appPaths` | `[]` | Path prefixes of the app that may open in a tab of their own, such as `['/@']` for links to the app. While a page runs the app, the service worker sends them to it. |
+
+## Keep data between visits
+
+With `persist`, the data of the app stays in the browser: come back later, and it is still there.
+
+```js
+startApp({
+    bundle: 'bundle/',
+    persist: true,
+    setup: [['migrate', '--force'], { args: ['db:seed', '--force'], once: true }],
+});
+```
+
+- **What is kept.** The files under `paths` (default: `['storage']`), such as the SQLite database, and `APP_KEY`, so sessions and encrypted values stay valid. The service worker keeps the cookies already.
+- **When.** After the app has been quiet for a moment after a request, when the tab is hidden, and once after the setup. A save never catches a request half done, and each save replaces the last one in one IndexedDB transaction.
+- **Where.** IndexedDB, under `key` (default: the bundle URL). The runtime asks the browser to keep the storage (`navigator.storage.persist()`), but a browser may still clear it.
+- **Starting again.** `clearPersisted(key)` from `laravel-rust-wasm` deletes the saved data. While the app runs, call `forget()` of the result of `startApp` instead: it also stops the saving, which would otherwise save the data again when the page reloads.
+- **New versions.** A new bundle starts with the saved files. Run `migrate --force` in the setup to bring the database up to date.
 
 ## Publish
 
@@ -151,7 +170,7 @@ The service worker shares the origin of your site:
 
 ## Limits
 
-- **Data in the tab.** The data stays in the sandbox while the tab is open. A reload starts with new databases. Links to the app open only in the same browser, while the tab runs the app.
+- **Data in the browser.** Without `persist`, a reload starts with new databases. With it, the data stays in this browser only, and the browser may clear it. Links to the app open only in the same browser, while the tab runs the app.
 - **One app per origin.** The service worker serves one app. A second tab, or a reload, replaces the app of the first tab.
 - **Download size.** The binary is about 20 MB.
 - **Alpha software.** The Wasmer SDK is in alpha. The WASIX toolchain is behind the newest Rust, so the build skips the app's `rust-version` check.

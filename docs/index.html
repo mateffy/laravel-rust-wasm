@@ -305,7 +305,7 @@
         <div class="layer tab" style="--i:0"><b><span class="dots"><i></i><i></i><i></i></span>A browser tab</b><span class="mono">your page</span><small>Static files from any host. A service worker sends the app's requests to the server below.</small></div>
         <div class="layer worker" style="--i:1"><b>Wasmer runtime</b><span class="mono">Web Worker</span><small>Runs WASIX: sockets, threads, and files for WebAssembly.</small></div>
         <div class="layer app" style="--i:2"><b>Your Laravel Rust app</b><span class="mono">app.wasm · :8000</span><small>Its router, middleware, handlers, Inertia pages. The code does not change.</small></div>
-        <div class="layer db" style="--i:3"><b>SQLite</b><span class="mono">in the sandbox</span><small>Migrated and seeded at start. Gone when the tab closes.</small></div>
+        <div class="layer db" style="--i:3"><b>SQLite</b><span class="mono">in the sandbox</span><small>Migrated at start. Kept in this browser with <code>persist</code>.</small></div>
       </div>
       <div class="stack-caption"><span>Fig. 1 — Everything in one tab</span><span>0 servers</span></div>
     </div>
@@ -339,7 +339,7 @@
         <dt>Download</dt><dd>About 7 MB, compressed</dd>
         <dt>Start</dt><dd>A few seconds. The demo shows each step.</dd>
         <dt>Browsers</dt><dd>Current Chrome, Edge, and Firefox</dd>
-        <dt>Data</dt><dd>One sandbox per tab, deleted on close</dd>
+        <dt>Data</dt><dd>In the tab, and kept in the browser with <code>persist</code></dd>
         <dt>Status</dt><dd>Experimental. The Wasmer SDK is in alpha.</dd>
       </dl>
     </div>
@@ -426,6 +426,7 @@
         <tr><td>Inertia, React, Vite assets</td><td class="st"><span class="yes">YES</span></td><td>Build <code>public/build</code> first. It goes into the bundle.</td></tr>
         <tr><td>SQLite</td><td class="st"><span class="yes">YES</span></td><td>Files in the sandbox. Several databases work too.</td></tr>
         <tr><td>Sessions, login, CSRF</td><td class="st"><span class="yes">YES</span></td><td>Through the worker's cookie jar. Call <code>middleware.trust_proxies(["*"])</code> so URLs use the page's origin.</td></tr>
+        <tr><td>Data between visits</td><td class="st"><span class="yes">YES</span></td><td>With <code>persist</code>: kept in the browser's IndexedDB.</td></tr>
         <tr><td>Queued jobs</td><td class="st"><span class="part-ok">SYNC</span></td><td><code>QUEUE_CONNECTION=sync</code>. No worker process runs beside the server.</td></tr>
         <tr><td>Scheduler</td><td class="st"><span class="no">NO</span></td><td>Only the server and your setup commands run.</td></tr>
         <tr><td>PostgreSQL, MySQL, Redis, SQS</td><td class="st"><span class="no">NO</span></td><td>Their drivers don't build for WASIX.</td></tr>
@@ -500,6 +501,7 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
         <a href="#r-build">Build settings</a>
         <a href="#r-copy">What the build changes</a>
         <a href="#r-options">Runtime options</a>
+        <a href="#r-persist">Keep data</a>
         <a href="#r-vite">Vite plugin</a>
         <a href="#r-publish">Publish</a>
         <a href="#r-limits">Limits</a>
@@ -543,21 +545,42 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
 
         <article class="doc" id="r-options">
           <h3>Runtime options</h3>
-          <p><code>mountApp(element, options)</code> from <code>laravel-rust-wasm/ui</code> shows a start card and a console. <code>startApp(options)</code> from <code>laravel-rust-wasm</code> takes the same options and returns the app's iframe.</p>
+          <p><code>mountApp(element, options)</code> from <code>laravel-rust-wasm/ui</code> shows a start card and a console. <code>startApp(options)</code> from <code>laravel-rust-wasm</code> takes the same options and returns the app's iframe, plus <code>save()</code> and <code>forget()</code> with <code>persist</code>.</p>
           <div class="table-wrap"><table>
             <thead><tr><th>Option</th><th>Default</th><th>What it is</th></tr></thead>
             <tbody>
               <tr><td><code>bundle</code></td><td></td><td>The URL of the bundle directory.</td></tr>
               <tr><td><code>env</code></td><td></td><td>Values for the app's <code>.env</code>. The runtime sets <code>APP_KEY</code> (new for each visit), <code>APP_URL</code> (the page's origin), <code>APP_ENV=local</code>, <code>SERVER_HOST</code>, <code>SERVER_PORT</code>, and <code>LOG_LEVEL</code> (<code>?log=debug</code> in the page URL).</td></tr>
-              <tr><td><code>setup</code></td><td><code>[['migrate', '--force']]</code></td><td>Commands that run before the server. Each is a list of arguments, or <code>{ args, label }</code>.</td></tr>
+              <tr><td><code>setup</code></td><td><code>[['migrate', '--force']]</code></td><td>Commands that run before the server. Each is a list of arguments, or <code>{ args, label, once }</code>. A command with <code>once</code> runs only when no saved data was restored, such as <code>db:seed</code>.</td></tr>
               <tr><td><code>port</code></td><td><code>8000</code></td><td>The port of the server in the sandbox.</td></tr>
               <tr><td><code>onStep(name, state, detail)</code></td><td></td><td>The steps are <code>download</code>, <code>runtime</code>, <code>setup:&lt;n&gt;</code>, and <code>serve</code>.</td></tr>
               <tr><td><code>onLog(line)</code></td><td></td><td>Each line of output.</td></tr>
               <tr><td><code>title</code>, <code>intro</code>, <code>footnote</code></td><td></td><td>The text of the start card. <code>mountApp</code> only.</td></tr>
+              <tr><td><code>persist</code></td><td><code>false</code></td><td>Keep the app's files in this browser between visits. <code>true</code>, or <code>{ key, paths }</code>. See <a href="#r-persist">Keep data between visits</a>.</td></tr>
               <tr><td><code>onStatus(state, text)</code></td><td></td><td><code>busy</code>, <code>ready</code>, or <code>error</code>. <code>mountApp</code> only.</td></tr>
             </tbody>
           </table></div>
           <p><code>mountApp</code> returns <code>{ toggleConsole(open?) }</code>.</p>
+        </article>
+
+        <article class="doc" id="r-persist">
+          <h3>Keep data between visits</h3>
+          <p>With <code>persist</code>, the data of the app stays in the browser: come back later, and it is still there. The <a href="/demo/">demo</a> keeps its guestbook this way.</p>
+          <div class="code"><div class="file">main.js</div><pre><span class="f">startApp</span>({
+    bundle: <span class="s">'bundle/'</span>,
+    persist: <span class="k">true</span>,
+    setup: [[<span class="s">'migrate'</span>, <span class="s">'--force'</span>], { args: [<span class="s">'db:seed'</span>, <span class="s">'--force'</span>], once: <span class="k">true</span> }],
+});</pre></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Question</th><th>Answer</th></tr></thead>
+            <tbody>
+              <tr><td>What is kept</td><td>The files under <code>paths</code> (default: <code>['storage']</code>), such as the SQLite database, and <code>APP_KEY</code>, so sessions and encrypted values stay valid. The service worker keeps the cookies already.</td></tr>
+              <tr><td>When</td><td>After the app has been quiet for a moment after a request, when the tab is hidden, and once after the setup. A save never catches a request half done.</td></tr>
+              <tr><td>Where</td><td>IndexedDB, under <code>key</code> (default: the bundle URL). Each save replaces the last one in one transaction.</td></tr>
+              <tr><td>Start again</td><td><code>clearPersisted(key)</code>. While the app runs, call <code>forget()</code> instead: it also stops the saving.</td></tr>
+              <tr><td>New versions</td><td>A new bundle starts with the saved files. Run <code>migrate --force</code> in the setup to bring the database up to date.</td></tr>
+            </tbody>
+          </table></div>
         </article>
 
         <article class="doc" id="r-vite">
@@ -586,7 +609,7 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
         <article class="doc" id="r-limits">
           <h3>Limits</h3>
           <div class="limits">
-            <div class="limit"><h3>Data stays in the tab</h3><p>A reload starts with new databases. Links into the app open only in the same browser, while the tab runs it.</p></div>
+            <div class="limit"><h3>Data stays in the browser</h3><p>Without <code>persist</code>, a reload starts with new databases. With it, the data stays in this browser only, and the browser may clear it. Links into the app open only in the same browser, while the tab runs it.</p></div>
             <div class="limit"><h3>One app per origin</h3><p>A second tab, or a reload, replaces the app of the first tab.</p></div>
             <div class="limit"><h3>Alpha parts</h3><p>The Wasmer SDK is in alpha, and the WASIX toolchain is behind the newest Rust. The build skips the app's <code>rust-version</code> check.</p></div>
           </div>

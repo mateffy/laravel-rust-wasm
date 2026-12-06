@@ -300,6 +300,7 @@ function receiveResponse(route, value) {
             () => resolve(response),
             () => resolve(response),
         );
+    announceResponse();
     pending.resolve(
         new Response(bodyAllowed ? body : null, {
             status,
@@ -307,6 +308,17 @@ function receiveResponse(route, value) {
             headers,
         }),
     );
+}
+// Tells the page that runs the app that a request finished, so it can save the app's data
+// (the runtime's `persist` option).
+function announceResponse() {
+    scope.clients.matchAll({ type: 'window' }).then((clients) => {
+        for (const client of clients) {
+            if (client.frameType === 'top-level' && new URL(client.url).pathname.startsWith(PAGE_PATH)) {
+                client.postMessage({ type: 'laravel-rust-wasm:response' });
+            }
+        }
+    });
 }
 function closeRoute(id) {
     const route = activeRoute;

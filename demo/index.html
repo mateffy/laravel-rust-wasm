@@ -39,6 +39,7 @@
   .led[data-state="ready"] { background: var(--green); }
   .led[data-state="error"] { background: var(--red); }
   @keyframes blink { 50% { opacity: .25; } }
+  .bar .reset { font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: .04em; background: var(--paper); color: var(--ink); border: 2px solid var(--paper); padding: 3px 8px; cursor: pointer; white-space: nowrap; }
   .bar a.how { font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--paper); white-space: nowrap; }
 
   .screen { flex: 1; min-height: 0; position: relative; background: var(--paper); background-image: linear-gradient(rgba(0,0,0,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,.07) 1px, transparent 1px); background-size: 24px 24px; }
@@ -71,6 +72,7 @@
 <header class="bar">
   <a class="logo" href="/"><i></i><span>laravel-rust-wasm</span></a>
   <span class="addr"><b class="led" data-led></b><span data-address>starting the app in this tab…</span></span>
+  <button class="reset" type="button" data-reset>Reset data</button>
   <a class="how" href="/#how">How it works</a>
 </header>
 
@@ -78,7 +80,7 @@
   <section class="intro" data-intro>
     <p class="kicker">$ laravel-rust-wasm boot ./bundle</p>
     <h1>The Laravel Rust starter app, with a guestbook.</h1>
-    <p>This page downloads the app and starts its HTTP server and SQLite database in this tab. Sign the guestbook: the entry goes into the database here, and the server's log below shows each request. A reload starts with a new database.</p>
+    <p>This page downloads the app and starts its HTTP server and SQLite database in this tab. Sign the guestbook: the entry goes into the database here, and the server's log below shows each request. The database stays in this browser: come back later, and your entries are still there.</p>
   </section>
 </main>
 

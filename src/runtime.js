@@ -3,6 +3,10 @@
 // iframe to the server in that sandbox.
 import { Wasmer } from '@wasmer/sdk/browser';
 
+import { clearPersisted, collectFiles, loadSnapshot, saveSnapshot, saver } from './persist.js';
+
+export { clearPersisted };
+
 // The terminal colours of the server's log.
 const COLOURS = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 
@@ -68,7 +72,10 @@ async function pipe(stream, onLog) {
     for await (const chunk of stream) for (const line of lines(decoder.decode(chunk))) onLog(line);
 }
 
-/** `setup` entries are argument lists or `{ args, label }`. */
+/**
+ * `setup` entries are argument lists or `{ args, label, once }`. With `once`, the command runs only
+ * when no saved data was restored, such as `db:seed`.
+ */
 export function normalizeSetup(setup) {
     return setup.map((entry) => (Array.isArray(entry) ? { args: entry, label: `app ${entry.join(' ')}` } : entry));
 }
@@ -82,6 +89,9 @@ export function normalizeSetup(setup) {
  * - `onStep(name, state, detail)`: `name` is `download`, `runtime`, `setup:<n>`, or `serve`;
  *   `state` is `active`, `progress`, or `done`.
  * - `onLog(line)`: each line of output of the commands and the server.
+ * - `persist`: keep the files under `paths` (default: `['storage']`), such as the SQLite database,
+ *   in this browser between visits. `true`, or `{ key, paths }`; `key` (default: the bundle URL)
+ *   names the saved data. APP_KEY is kept too, so sessions and encrypted values stay valid.
  */
 export async function startApp({
     bundle,
@@ -91,9 +101,16 @@ export async function startApp({
     serviceWorker = '/wasmer-service-worker.js',
     onStep = () => {},
     onLog = () => {},
+    persist = false,
 }) {
     await ensureIsolated({ serviceWorker });
     const base = new URL(bundle, location.href);
+    const persistence = persist && {
+        key: persist.key ?? base.href,
+        paths: persist.paths ?? ['storage'],
+    };
+    const saved = persistence ? await loadSnapshot(persistence.key).catch(() => undefined) : undefined;
+    if (saved) onLog(`Restored the data saved on ${new Date(saved.savedAt).toLocaleString()}.`);
     const timed = (name, work) => {
         const started = performance.now();
         onStep(name, 'active');
@@ -117,7 +134,7 @@ export async function startApp({
     const values = {
         APP_ENV: 'local',
         APP_DEBUG: 'true',
-        APP_KEY: appKey(),
+        APP_KEY: saved?.appKey ?? appKey(),
         // The service worker forwards the page's origin, so the app builds its URLs on it.
         APP_URL: location.origin,
         SERVER_HOST: '0.0.0.0',
@@ -131,13 +148,19 @@ export async function startApp({
         const wasmer = new Wasmer();
         const pkg = await wasmer.packages.create({ modules: { app: wasm }, commands: { app: { module: 'app' } } });
         const sandboxFiles = Object.fromEntries(Object.entries(files).map(([path, data]) => [path, fromBase64(data)]));
+        Object.assign(sandboxFiles, saved?.files);
         sandboxFiles['.env'] = Object.entries(values)
             .map(([key, value]) => `${key}=${JSON.stringify(value)}\n`)
             .join('');
         return wasmer.sandboxes.create({ packages: [pkg], files: sandboxFiles, network: { mode: 'http' } });
     });
 
-    for (const [index, { args }] of normalizeSetup(setup).entries()) {
+    for (const [index, { args, once }] of normalizeSetup(setup).entries()) {
+        if (once && saved) {
+            onLog(`$ app ${args.join(' ')}   (skipped: the saved data was restored)`);
+            onStep(`setup:${index}`, 'done', 'skipped');
+            continue;
+        }
         await timed(`setup:${index}`, async () => {
             onLog(`$ app ${args.join(' ')}`);
             const output = await sandbox.command('app', args, { cwd: '/workspace' }).run({ check: false });
@@ -153,6 +176,42 @@ export async function startApp({
         pipe(server.stderr, onLog).catch(() => {});
         await sandbox.ports.wait(port, { timeoutMs: 120_000 });
         const exposed = await sandbox.ports.expose(port, { serviceWorker: location.origin });
-        return { iframe: exposed.createIframe({ title: 'The app' }), url: exposed.url, sandbox };
+        const kept = persistence ? keep(sandbox, persistence, values.APP_KEY, onLog) : {};
+        return { iframe: exposed.createIframe({ title: 'The app' }), url: exposed.url, sandbox, ...kept };
     });
+}
+
+/**
+ * Saves the app's files after each burst of requests and when the tab is hidden, and once right
+ * away, so the setup's result is kept. Returns `save()`, which saves now, and `forget()`, which
+ * stops saving and deletes the saved data, such as for a "Reset" button before a reload.
+ */
+function keep(sandbox, { key, paths }, appKey, onLog) {
+    let stopped = false;
+    const save = async () => {
+        if (stopped) return;
+        try {
+            const files = await collectFiles(sandbox, '/workspace', paths);
+            await saveSnapshot(key, { files, appKey, savedAt: Date.now() });
+        } catch (error) {
+            onLog(`Saving the data failed: ${error.message}`);
+        }
+    };
+    const timer = saver(save);
+    navigator.storage?.persist?.().catch(() => {});
+    navigator.serviceWorker?.addEventListener('message', (event) => {
+        if (event.data?.type === 'laravel-rust-wasm:response') timer.soon();
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') timer.now();
+    });
+    timer.now();
+    return {
+        save: timer.now,
+        async forget() {
+            stopped = true;
+            await timer.now();
+            await clearPersisted(key);
+        },
+    };
 }
