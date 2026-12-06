@@ -125,7 +125,10 @@ function rewriteManifest(app, copy, config, vendored) {
         manifest = addToSection(manifest, nonWasi, [mimalloc[0]]);
     }
 
-    manifest = addToSection(manifest, `[target.'cfg(target_os = "wasi")'.dependencies]`, ['getrandom = "0.4"', 'libc = "0.2"']);
+    // The shims in main.rs need these. The laravel-rust-wasm crate brings its own shims.
+    if (!usesCrate(manifest)) {
+        manifest = addToSection(manifest, `[target.'cfg(target_os = "wasi")'.dependencies]`, ['getrandom = "0.4"', 'libc = "0.2"']);
+    }
     manifest += '\n# WASIX builds (laravel-rust-wasm)\n[patch.crates-io]\n';
     for (const [key, spec] of Object.entries(wasixCrates)) {
         const [name, version] = Array.isArray(spec) ? spec : [key, spec];
@@ -159,14 +162,20 @@ function addToSection(manifest, header, lines) {
     return manifest.replace(existing, `${existing.trimEnd()}\n${missing.join('\n')}${missing.length ? '\n' : ''}\n`);
 }
 
+/** Whether the app depends on the laravel-rust-wasm crate, which provides the WASIX shims. */
+function usesCrate(manifest) {
+    return /^laravel-rust-wasm\s*=/m.test(manifest);
+}
+
 function rewriteMain(copy) {
     const path = join(copy, 'src/main.rs');
     let main = readFileSync(path, 'utf8');
     if (!/#\[cfg\(not\(target_os = "wasi"\)\)\]\s*#\[global_allocator\]/.test(main)) {
         main = main.replace(/^(\s*)#\[global_allocator\]/m, '$1#[cfg(not(target_os = "wasi"))]\n$1#[global_allocator]');
     }
-    // Apps that already define these for WASIX keep their own.
-    if (!main.includes('sqlite3_load_extension')) main += mainAdditions;
+    // Apps that depend on the laravel-rust-wasm crate, or define the shims themselves, keep theirs.
+    const manifest = readFileSync(join(copy, 'Cargo.toml'), 'utf8');
+    if (!usesCrate(manifest) && !main.includes('sqlite3_load_extension')) main += mainAdditions;
     writeFileSync(path, main);
 }
 

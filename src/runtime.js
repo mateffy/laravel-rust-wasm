@@ -132,6 +132,8 @@ export async function startApp({
     onLog(`Downloaded ${(wasm.length / 1e6).toFixed(1)} MB of WebAssembly.`);
 
     const values = {
+        // The laravel-rust-wasm crate reads it: `in_browser()` and the browser settings.
+        LARAVEL_RUST_WASM: 'true',
         APP_ENV: 'local',
         APP_DEBUG: 'true',
         APP_KEY: saved?.appKey ?? appKey(),

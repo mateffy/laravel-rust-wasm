@@ -464,7 +464,7 @@
       <div class="lane-head"><span>A · Build — on your machine</span><span>npx laravel-rust-wasm build</span></div>
       <div class="flow" style="--n:4">
         <div class="node"><span class="id">A1</span><b>Your app</b><small>Unchanged. The build reads it and writes nothing back.</small></div>
-        <div class="node"><span class="id">A2</span><b>A copy for WASIX</b><small>target/wasm/app: SQLite only, no mimalloc, a few functions for WASIX in main.rs.</small></div>
+        <div class="node"><span class="id">A2</span><b>A copy for WASIX</b><small>target/wasm/app: SQLite only, no mimalloc, and the WASIX shims from the crate.</small></div>
         <div class="node"><span class="id">A3</span><b>cargo wasix build</b><small>tokio, libc, and others from the WASIX registry. Three crates get small patches.</small></div>
         <div class="node hl"><span class="id">A4</span><b>The bundle</b><ul class="files"><li>app.wasm</li><li>files.json</li><li>manifest.json</li></ul></div>
       </div>
@@ -514,7 +514,7 @@
         <tr><td>Routing, middleware, handlers</td><td class="st"><span class="yes">YES</span></td><td>Unchanged.</td></tr>
         <tr><td>Inertia, React, Vite assets</td><td class="st"><span class="yes">YES</span></td><td>Build <code>public/build</code> first. It goes into the bundle.</td></tr>
         <tr><td>SQLite</td><td class="st"><span class="yes">YES</span></td><td>Files in the sandbox. Several databases work too.</td></tr>
-        <tr><td>Sessions, login, CSRF</td><td class="st"><span class="yes">YES</span></td><td>Through the worker's cookie jar. Call <code>middleware.trust_proxies(["*"])</code> so URLs use the page's origin.</td></tr>
+        <tr><td>Sessions, login, CSRF</td><td class="st"><span class="yes">YES</span></td><td>Through the worker's cookie jar. Register the crate's <code>WasmServiceProvider</code>, so URLs use the page's origin.</td></tr>
         <tr><td>Data between visits</td><td class="st"><span class="yes">YES</span></td><td>With <code>persist</code>: kept in the browser's IndexedDB.</td></tr>
         <tr><td>Queued jobs</td><td class="st"><span class="part-ok">SYNC</span></td><td><code>QUEUE_CONNECTION=sync</code>. No worker process runs beside the server.</td></tr>
         <tr><td>Scheduler</td><td class="st"><span class="no">NO</span></td><td>Only the server and your setup commands run.</td></tr>
@@ -530,9 +530,20 @@
     <div class="sec-head">
       <span class="sec-no">§04</span>
       <h2>Get started</h2>
-      <p>Three steps: build the bundle, add the Vite plugin to a page, and mount the app.</p>
+      <p>Add the crate to your app, build the bundle, add the Vite plugin to a page, and mount the app.</p>
     </div>
     <div class="steps">
+      <div class="step">
+        <div class="step-side"><span class="no">00</span><b>Add the crate</b><small>Browser settings, <code>in_browser()</code>, and the WASIX shims. No change on a server.</small></div>
+        <div class="step-body">
+<pre>cargo add <span class="v">laravel-rust-wasm</span>
+
+<span class="c">// src/app.rs</span>
+.<span class="f">with_providers</span>(|providers| {
+    providers.<span class="f">add</span>(laravel_rust_wasm::WasmServiceProvider);
+})</pre>
+        </div>
+      </div>
       <div class="step">
         <div class="step-side"><span class="no">01</span><b>Build the bundle</b><small>Needs cargo-wasix and wasixcc, once.</small></div>
         <div class="step-body">
@@ -587,6 +598,7 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
     </div>
     <div class="ref">
       <nav class="toc" aria-label="Reference">
+        <a href="#r-crate">The crate</a>
         <a href="#r-build">Build settings</a>
         <a href="#r-copy">What the build changes</a>
         <a href="#r-options">Runtime options</a>
@@ -596,6 +608,22 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
         <a href="#r-limits">Limits</a>
       </nav>
       <div>
+        <article class="doc" id="r-crate">
+          <h3>The crate</h3>
+          <p>The crate <code>laravel-rust-wasm</code> goes into the app. The runtime sets <code>LARAVEL_RUST_WASM=true</code> in the app's <code>.env</code>; the crate reads it.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Part</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>WasmServiceProvider</code></td><td>In the browser: <code>trust_proxies(["*"])</code>, so the app builds its URLs on the page's origin, and no <code>SecurityHeaders</code>, whose <code>X-Frame-Options</code> would stop the page from framing the app. On a server: nothing.</td></tr>
+              <tr><td><code>in_browser()</code></td><td>Whether the app runs in a tab. Use it to skip what can't work there, such as mail or calls to other services.</td></tr>
+              <tr><td>WASIX shims</td><td><code>sqlite3_load_extension</code>, which sqlx links but SQLite for WebAssembly lacks, and the <code>getrandom</code> backend on WASIX's <code>getentropy</code>. With the crate, the build leaves <code>src/main.rs</code> alone.</td></tr>
+            </tbody>
+          </table></div>
+          <div class="code"><div class="file">src/http/handlers/entries.rs</div><pre><span class="k">if</span> !laravel_rust_wasm::<span class="f">in_browser</span>() {
+    mail::<span class="f">to</span>(<span class="s">"team@example.com"</span>).<span class="f">send</span>(NewEntryMail { entry }).<span class="k">await</span>?;
+}</pre></div>
+        </article>
+
         <article class="doc" id="r-build">
           <h3>Build settings</h3>
           <p>Add <code>laravel-rust-wasm.json</code> to your app to change the defaults.</p>
@@ -625,7 +653,7 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
             <tbody>
               <tr><td>Features</td><td>Only SQLite, and the features in your settings. Other drivers don't build for WASIX.</td></tr>
               <tr><td>Path dependencies</td><td>Paths outside the app, such as <code>../my-crate</code>, point at the same directory as before.</td></tr>
-              <tr><td><code>mimalloc</code></td><td>Left out for WASIX. <code>src/main.rs</code> gets the few functions that WASIX needs.</td></tr>
+              <tr><td><code>mimalloc</code></td><td>Left out for WASIX. Without the crate, <code>src/main.rs</code> gets the few functions that WASIX needs.</td></tr>
               <tr><td>System crates</td><td><code>tokio</code>, <code>libc</code>, and others come from the WASIX registry.</td></tr>
               <tr><td>Patches</td><td><code>cap-primitives</code> (file rights), <code>crossterm</code> (no terminal), <code>symlink</code> (no symbolic links).</td></tr>
             </tbody>

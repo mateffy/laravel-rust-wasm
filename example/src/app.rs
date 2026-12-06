@@ -11,6 +11,11 @@ pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
+        // In the browser, it trusts the service worker's forwarded headers and lets the page frame
+        // the app. On a server, it changes nothing.
+        .with_providers(|providers| {
+            providers.add(laravel_rust_wasm::WasmServiceProvider);
+        })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
@@ -22,9 +27,6 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/up");
         })
         .with_middleware(|middleware, _| {
-            // In the browser, the app sits behind laravel-rust-wasm's service worker, which sends the
-            // page's host and scheme as forwarded headers.
-            middleware.trust_proxies(["*"]);
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);

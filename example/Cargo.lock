@@ -811,6 +811,7 @@ name = "example"
 version = "0.1.0"
 dependencies = [
  "laravel-rust",
+ "laravel-rust-wasm",
  "mimalloc",
  "serde",
  "serde_json",
@@ -2187,6 +2188,15 @@ dependencies = [
  "quote",
  "regex",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "laravel-rust-wasm"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.4.3",
+ "laravel-rust",
+ "libc",
 ]
 
 [[package]]

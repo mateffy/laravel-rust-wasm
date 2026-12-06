@@ -22,6 +22,27 @@ It has two parts:
 
 - A current Chrome, Edge, or Firefox, to run.
 
+## Add the crate to your app
+
+The crate `laravel-rust-wasm` goes into the app. Its provider applies the settings that the app needs in the browser, and changes nothing on a server:
+
+```bash
+cargo add laravel-rust-wasm
+```
+
+```rust
+// src/app.rs
+.with_providers(|providers| {
+    providers.add(laravel_rust_wasm::WasmServiceProvider);
+})
+```
+
+- In the browser, the provider trusts the forwarded headers of the service worker, so URLs use the page's origin, and removes `X-Frame-Options`, so the page can show the app in an iframe.
+- `laravel_rust_wasm::in_browser()` tells app code whether it runs in a tab, such as to skip sending mail.
+- On WASIX, the crate provides the symbols that SQLite and `getrandom` need. Without the crate, the build adds them to a copy of `src/main.rs`.
+
+The runtime sets `LARAVEL_RUST_WASM=true` in the app's `.env`, which the provider reads. The [crate's README](crate/README.md) has the details.
+
 ## Build the bundle
 
 1. Build your app's frontend, so that `public/build` exists:
@@ -164,7 +185,7 @@ The service worker shares the origin of your site:
 - It adds `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` to the page and its Web Workers. The Wasmer runtime needs them for `SharedArrayBuffer`.
 - It sends the requests of the app's iframe, and of the paths in `appPaths`, to the server in the sandbox. Every other page of the site goes to the network unchanged.
 - It keeps the app's cookies. A service worker does not see the browser's cookies, and the browser ignores `Set-Cookie` on responses that a service worker makes. So sessions, logins, and CSRF protection work.
-- It sends `X-Forwarded-Host` and `X-Forwarded-Proto`, so the app builds its URLs on the page's origin. Laravel Rust trusts these headers when the app calls `middleware.trust_proxies(["*"])`, as it does on Laravel Cloud.
+- It sends `X-Forwarded-Host` and `X-Forwarded-Proto`, so the app builds its URLs on the page's origin. The crate's `WasmServiceProvider` makes Laravel Rust trust them; without the crate, call `middleware.trust_proxies(["*"])`.
 - It sends `Sec-Fetch-Site`, from the referrer. Laravel's CSRF check trusts same-origin requests by it.
 - It removes `X-Frame-Options` from the app's responses, so the iframe can show the app.
 
