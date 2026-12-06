@@ -243,6 +243,7 @@
   footer { background: var(--ink); color: var(--paper); border-top: var(--line); padding: 40px 0; margin-top: 40px; }
   footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; font: 400 14px var(--mono); }
   footer a { color: var(--paper); }
+  footer .disclaimer { flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.6; color: #b9b5aa; }
 
   @media (max-width: 980px) {
     .hero-grid, .boot, .trace { grid-template-columns: minmax(0, 1fr); }
@@ -742,6 +743,7 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
   <div class="wrap">
     <span>laravel-rust-wasm 0.1.0 · MIT</span>
     <span><a href="https://github.com/mateffy/laravel-rust-wasm">GitHub</a> · <a href="https://laravel.com/rust/docs">Laravel Rust</a> · <a href="https://wasix.org">WASIX</a> · <a href="https://wasmer.io">Wasmer</a></span>
+    <p class="disclaimer">laravel-rust-wasm is an independent project. It is not an official Laravel product. It is not affiliated with or endorsed by Laravel or the Laravel team. "Laravel" is a trademark of Laravel Holdings Inc.</p>
   </div>
 </footer>
 
