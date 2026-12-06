@@ -25,7 +25,7 @@
 
 **Run a Laravel Rust app directly in the browser using WebAssembly.**
 
-This is the crate. It goes into your Laravel Rust app, and makes the app work in a browser tab: behind the service worker that sends it the page's requests, and in the page's iframe. On a server, it changes nothing.
+This is the crate. It goes into your Laravel Rust app, and makes the app work directly in the browser: behind the service worker that sends it the page's requests, and in the page's iframe. On a server, it changes nothing.
 
 ```bash
 cargo add laravel-rust-wasm
@@ -47,14 +47,14 @@ cargo add laravel-rust-wasm
 | Part | What it does |
 |---|---|
 | `WasmServiceProvider` | In the browser, it trusts the forwarded headers of the service worker (`trust_proxies(["*"])`), so the app builds its URLs on the page's origin. It also removes the global `SecurityHeaders` middleware, whose `X-Frame-Options: SAMEORIGIN` would stop the page from showing the app in its iframe. On a server, it changes nothing, so register it unconditionally. |
-| `in_browser()` | Whether the app runs in a browser tab. Use it to change what doesn't work there, such as sending mail or calling other services. `false` when the provider is not registered. |
+| `in_browser()` | Whether the app runs in the browser. Use it to change what doesn't work there, such as sending mail or calling other services. `false` when the provider is not registered. |
 | WASIX shims | On `target_os = "wasi"` only: `sqlite3_load_extension`, which sqlx links but SQLite for WebAssembly doesn't have, and the custom backend of `getrandom`, from WASIX's `getentropy`. |
 
 ## Configuration
 
 | Variable | Default | What it is |
 |---|---|---|
-| `LARAVEL_RUST_WASM` | `false` | Whether the app runs in a browser tab. The runtime of the npm package sets it to `true` in the app's `.env`. The provider reads it as `WasmConfig::browser`. |
+| `LARAVEL_RUST_WASM` | `false` | Whether the app runs in the browser. The runtime of the npm package sets it to `true` in the app's `.env`. The provider reads it as `WasmConfig::browser`. |
 
 To test how your app behaves in the browser, set `LARAVEL_RUST_WASM=true` in the test's environment.
 

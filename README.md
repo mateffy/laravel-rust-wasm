@@ -25,7 +25,7 @@
 
 **Run a Laravel Rust app directly in the browser using WebAssembly.**
 
-The app, its HTTP server, and its SQLite databases run in the tab, compiled to [WASIX](https://wasix.org). After the page loads, no server is involved. Each visitor gets an instance of their own.
+The app, its HTTP server, and its SQLite databases run directly in the browser, compiled to WebAssembly with [WASIX](https://wasix.org). After the page loads, no server is involved. Each visitor gets an instance of their own.
 
 This is the npm package. It builds your app into a bundle, and runs the bundle in a page:
 
@@ -68,7 +68,7 @@ The project has two parts with the same name. This README documents the npm pack
 | Part | Where it goes | What it does |
 |---|---|---|
 | The npm package [`laravel-rust-wasm`](https://www.npmjs.com/package/laravel-rust-wasm) | your build and your page | **A build command** compiles your app to WASIX and writes a bundle: `app.wasm`, `files.json`, and `manifest.json`. **A browser runtime** runs the bundle with the Wasmer SDK, runs setup commands such as migrations, starts the HTTP server, and shows the app in an iframe. A service worker sends the iframe's requests to the server. An optional interface shows the start steps and a console. |
-| The crate [`laravel-rust-wasm`](https://crates.io/crates/laravel-rust-wasm) | your app | Applies the settings that the app needs in the browser, and tells app code whether it runs in a tab. On a server, it changes nothing. |
+| The crate [`laravel-rust-wasm`](https://crates.io/crates/laravel-rust-wasm) | your app | Applies the settings that the app needs in the browser, and tells app code whether it runs in the browser. On a server, it changes nothing. |
 
 ---
 
@@ -203,7 +203,7 @@ To build your own interface, use `startApp` from `laravel-rust-wasm` instead. It
 | Option | Default | What it is |
 |---|---|---|
 | `rootOutDir` | `<outDir>-root` | Where `vite build` writes the files for the root of the site. |
-| `appPaths` | `[]` | Path prefixes of the app that may open in a tab of their own, such as `['/@']` for links to the app. While a page runs the app, the service worker sends them to it. |
+| `appPaths` | `[]` | Path prefixes of the app that may also open directly, outside the page, such as `['/@']` for links to the app. While a page runs the app, the service worker sends them to it. |
 
 ---
 

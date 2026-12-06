@@ -15,7 +15,7 @@ pub async fn database() -> laravel::Result<()> {
 
     create!(Entry {
         name: "laravel-rust-wasm",
-        message: "This guestbook runs in your browser tab. Sign it: the entry goes into a SQLite database in this tab.",
+        message: "This guestbook runs directly in your browser. Sign it: the entry goes into a SQLite database in your browser.",
     })
     .await?;
 

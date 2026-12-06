@@ -50,7 +50,7 @@ function copySdkFiles(assets) {
 
 /**
  * - `rootOutDir`: where `vite build` writes the files for the root of the site.
- * - `appPaths`: path prefixes of the app that may open in a tab of their own, such as `['/@']` for
+ * - `appPaths`: path prefixes of the app that may also open directly, outside the page, such as `['/@']` for
  *   shared links. While a page runs the app, the service worker sends them to it.
  */
 export default function laravelRustWasm({ rootOutDir, appPaths = [] } = {}) {

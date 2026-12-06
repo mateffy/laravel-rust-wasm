@@ -1,4 +1,4 @@
-// Runs a Laravel Rust app, built with `laravel-rust-wasm build`, in the browser tab. The Wasmer
+// Runs a Laravel Rust app, built with `laravel-rust-wasm build`, directly in the browser. The Wasmer
 // runtime executes the binary in a sandbox, and the service worker sends the requests of the app's
 // iframe to the server in that sandbox.
 import { Wasmer } from '@wasmer/sdk/browser';

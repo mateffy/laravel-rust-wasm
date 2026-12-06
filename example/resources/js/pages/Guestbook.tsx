@@ -22,7 +22,7 @@ export default function Guestbook({ entries }: { entries: Entry[] }) {
                             guestbook
                         </span>
                         <nav className="flex items-center gap-1 font-mono text-xs font-bold tracking-wider uppercase">
-                            <span className="hidden px-2 opacity-60 sm:inline">SQLite · in this tab</span>
+                            <span className="hidden px-2 opacity-60 sm:inline">SQLite · in your browser</span>
                             <Link href="/" className="px-2 py-1 hover:bg-yellow hover:text-ink">
                                 Home
                             </Link>

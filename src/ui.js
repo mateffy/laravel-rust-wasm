@@ -26,7 +26,7 @@ export function mountApp(root, options) {
     root.innerHTML = `
         <section class="lrw-boot" aria-live="polite">
             <span class="lrw-sticker">Experimental</span>
-            <h1>${options.title ?? 'A Laravel Rust app, <span class="lrw-hl">in this tab.</span>'}</h1>
+            <h1>${options.title ?? 'A Laravel Rust app, <span class="lrw-hl">directly in the browser.</span>'}</h1>
             <p class="lrw-lead">${options.intro ?? 'The app and its HTTP server run here, compiled to WebAssembly.'}</p>
             <ol class="lrw-steps">
                 ${steps
@@ -83,7 +83,7 @@ export function mountApp(root, options) {
         .then(({ iframe }) => {
             root.querySelector('.lrw-preview').append(iframe);
             root.classList.add('lrw-running');
-            status('ready', 'Running in this tab');
+            status('ready', 'Running in your browser');
         })
         .catch((error) => {
             console.error(error);

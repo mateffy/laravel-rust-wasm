@@ -147,7 +147,7 @@ async function discoverRoute() {
 // The page that runs the app. Its document gets the cross-origin isolation headers. The Vite plugin
 // fills in the page's base path.
 const PAGE_PATH = '__PAGE_PATH__';
-// Paths of the app that may also open in a tab of their own, such as a shared link. While a page
+// Paths of the app that may also open directly, outside the page, such as a shared link. While a page
 // runs the app, these go to it; otherwise to the network. Set with the plugin's `appPaths`.
 const APP_PATHS = __APP_PATHS__;
 const isAppPath = (path) => APP_PATHS.some((prefix) => path.startsWith(prefix));
@@ -179,7 +179,7 @@ scope.addEventListener('fetch', (event) => {
     event.respondWith(
         (async () => {
             // Requests from the app's documents: the app's iframe, the only nested document of the
-            // site, and app paths open in a tab of their own.
+            // site, and app paths open directly, outside the page.
             const client = event.clientId ? await scope.clients.get(event.clientId) : undefined;
             const clientPath = client ? new URL(client.url).pathname : '';
             const fromApp =

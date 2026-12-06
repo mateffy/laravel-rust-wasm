@@ -1,5 +1,5 @@
 //! The Rust side of [laravel-rust-wasm](https://laravel-rust-wasm.mateffy.org), which runs a
-//! Laravel Rust app in a browser tab.
+//! Laravel Rust app directly in the browser, using WebAssembly.
 //!
 //! - [`WasmServiceProvider`] applies the settings that an app needs in the browser, only when the
 //!   app runs there. On a server it does nothing, so register it unconditionally.
@@ -20,7 +20,7 @@ mod shims;
 
 pub use provider::{WasmConfig, WasmServiceProvider};
 
-/// Whether the app runs in a browser tab, started by the laravel-rust-wasm runtime. `false` when
+/// Whether the app runs in the browser, started by the laravel-rust-wasm runtime. `false` when
 /// [`WasmServiceProvider`] is not registered. Call it inside the application, such as in a
 /// handler, a job, or a provider's `boot`.
 pub fn in_browser() -> bool {

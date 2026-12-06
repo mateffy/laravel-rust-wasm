@@ -7,12 +7,12 @@ use laravel::http::middleware::SecurityHeaders;
 /// app's `.env` in the browser.
 #[derive(Debug, Clone, Section)]
 pub struct WasmConfig {
-    /// Whether the app runs in a browser tab.
+    /// Whether the app runs in the browser.
     #[env("LARAVEL_RUST_WASM", default = false)]
     pub browser: bool,
 }
 
-/// Applies the settings that an app needs in a browser tab. On a server, it changes nothing.
+/// Applies the settings that an app needs in the browser. On a server, it changes nothing.
 ///
 /// In the browser, it:
 ///

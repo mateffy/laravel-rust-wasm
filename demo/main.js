@@ -1,4 +1,4 @@
-// The live demo: boots the example app (../example) in this tab.
+// The live demo: boots the example app (../example) in the browser.
 import { clearPersisted, startApp } from 'laravel-rust-wasm';
 
 const screen = document.querySelector('[data-screen]');
@@ -54,7 +54,7 @@ reset.addEventListener('click', async () => {
     location.reload();
 });
 
-status('busy', 'starting the app in this tab…');
+status('busy', 'starting the app in your browser…');
 write('$ laravel-rust-wasm boot ./bundle', 'step');
 
 try {
