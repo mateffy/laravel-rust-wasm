@@ -1,6 +1,31 @@
-# laravel-rust-wasm (crate)
+<p align="center">
+  <a href="https://laravel-rust-wasm.mateffy.org"><img src="https://raw.githubusercontent.com/mateffy/laravel-rust-wasm/main/docs/assets/banner.png" alt="laravel-rust-wasm: your Laravel Rust app, directly in the browser" width="100%"></a>
+</p>
 
-The Rust side of [laravel-rust-wasm](https://laravel-rust-wasm.mateffy.org), which runs a [Laravel Rust](https://laravel.com/rust/docs) app in a browser tab. The npm package of the same name builds the app and runs it in the browser. This crate goes into the app.
+<h3 align="center">
+  <a href="https://laravel-rust-wasm.mateffy.org">Website</a>
+  &nbsp;·&nbsp;
+  <a href="https://laravel-rust-wasm.mateffy.org/demo/">Live demo</a>
+  &nbsp;·&nbsp;
+  <a href="https://laravel-rust-wasm.mateffy.org/#start">Getting started</a>
+  &nbsp;·&nbsp;
+  <a href="https://laravel-rust-wasm.mateffy.org/#reference">Reference</a>
+  &nbsp;·&nbsp;
+  <a href="https://laravel-rust-wasm.mateffy.org/#how">How it works</a>
+</h3>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/laravel-rust-wasm"><img src="https://img.shields.io/npm/v/laravel-rust-wasm?style=for-the-badge&labelColor=000000&color=b8a6ff&label=npm" alt="Version on npm"></a>
+  <a href="https://crates.io/crates/laravel-rust-wasm"><img src="https://img.shields.io/crates/v/laravel-rust-wasm?style=for-the-badge&labelColor=000000&color=ff8fc8" alt="Version on crates.io"></a>
+  <a href="https://github.com/laravel/rust-framework"><img src="https://img.shields.io/badge/laravel%20rust-0.2-ff2d20?style=for-the-badge&labelColor=000000&logo=laravel&logoColor=white" alt="For Laravel Rust 0.2"></a>
+  <a href="https://github.com/mateffy/laravel-rust-wasm/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-8ff0a4?style=for-the-badge&labelColor=000000" alt="License: MIT"></a>
+</p>
+
+---
+
+**Run a Laravel Rust app directly in the browser with WebAssembly.**
+
+This crate is the Rust side of [laravel-rust-wasm](https://laravel-rust-wasm.mateffy.org). The npm package of the same name builds the app and runs it in the browser. This crate goes into the app.
 
 ```toml
 # Cargo.toml
@@ -14,6 +39,8 @@ laravel-rust-wasm = "0.1"
     providers.add(laravel_rust_wasm::WasmServiceProvider);
 })
 ```
+
+> Status: experimental. The [Wasmer SDK](https://www.npmjs.com/package/@wasmer/sdk) is in alpha, and the WASIX toolchain is behind the newest Rust. Try the [live demo](https://laravel-rust-wasm.mateffy.org/demo/) before you depend on it.
 
 ## What it does
 
@@ -47,3 +74,7 @@ pub async fn store(Valid(input): Valid<NewEntry>) -> laravel::Result<Redirect> {
 ## License
 
 MIT
+
+## Disclaimer
+
+laravel-rust-wasm is an independent project. It is not an official Laravel product. It is not affiliated with or endorsed by Laravel or the Laravel team. "Laravel" is a trademark of Laravel Holdings Inc.
