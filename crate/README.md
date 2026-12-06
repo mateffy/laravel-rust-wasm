@@ -68,7 +68,7 @@ use laravel_rust_wasm::in_browser;
 pub async fn store(Valid(input): Valid<NewEntry>) -> laravel::Result<Redirect> {
     let entry = create!(Entry { ..input }).await?;
 
-    // The tab can't reach a mail server.
+    // The browser can't reach a mail server.
     if !in_browser() {
         mail::to("team@example.com").send(NewEntryMail { entry }).await?;
     }

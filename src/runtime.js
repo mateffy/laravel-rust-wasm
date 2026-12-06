@@ -184,7 +184,7 @@ export async function startApp({
 }
 
 /**
- * Saves the app's files after each burst of requests and when the tab is hidden, and once right
+ * Saves the app's files after each burst of requests and when the page is hidden, and once right
  * away, so the setup's result is kept. Returns `save()`, which saves now, and `forget()`, which
  * stops saving and deletes the saved data, such as for a "Reset" button before a reload.
  */

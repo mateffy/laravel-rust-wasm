@@ -28,7 +28,7 @@
     --mono: "Space Mono", ui-monospace, monospace;
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 16px; }
   body {
     margin: 0;
     color: var(--ink);
@@ -50,24 +50,22 @@
   :not(pre) > code.short { white-space: nowrap; }
   .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
 
-  /* top bar: a status line */
-  .bar { position: sticky; top: 0; z-index: 20; background: var(--ink); color: var(--paper); border-bottom: var(--line); }
-  .bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 56px; }
-  .logo { display: inline-flex; align-items: center; gap: 10px; font: 700 18px var(--mono); text-decoration: none; color: var(--ink); background: var(--violet); border: 2px solid var(--paper); padding: 3px 10px; }
+  /* top: the logo and buttons to the sections */
+  .top nav { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 20px 0; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; font: 700 20px var(--mono); text-decoration: none; color: var(--ink); background: var(--violet); border: var(--line); box-shadow: var(--shadow-sm); padding: 4px 12px; }
   .logo i { width: 12px; height: 12px; border: 3px solid var(--ink); display: inline-block; position: relative; }
   .logo i::after { content: ""; position: absolute; inset: 2px; background: var(--ink); }
-  .bar nav { display: flex; gap: 2px; font: 700 13px var(--mono); text-transform: uppercase; letter-spacing: .04em; }
-  .bar nav a { text-decoration: none; padding: 6px 10px; }
-  .bar nav a:hover { background: var(--yellow); color: var(--ink); }
-  .bar nav a span { opacity: .55; margin-right: 4px; }
-  .bar .gh { border: 2px solid var(--paper); }
+  .nav-links { display: flex; flex-wrap: wrap; gap: 10px; }
+  .nav-links a { font-weight: 700; text-decoration: none; border: var(--line); background: var(--white); padding: 6px 12px; box-shadow: var(--shadow-sm); transition: transform .08s, box-shadow .08s; }
+  .nav-links a:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+  .nav-links a:active { transform: translate(4px, 4px); box-shadow: none; }
 
   /* section headers: number, title, rule */
   section { padding: 72px 0; }
-  .sec-head { display: grid; grid-template-columns: auto 1fr; gap: 0 18px; align-items: end; margin-bottom: 30px; }
-  .sec-no { font: 700 13px var(--mono); background: var(--ink); color: var(--paper); padding: 6px 9px; align-self: start; margin-top: 8px; }
+  .sec-head { margin-bottom: 30px; }
+  .sec-no { display: inline-block; margin-bottom: 14px; font: 700 14px var(--mono); text-transform: uppercase; background: var(--ink); color: var(--paper); padding: 4px 10px; }
   .sec-head h2 { margin: 0; font-size: clamp(32px, 4.6vw, 50px); line-height: 1.02; letter-spacing: -.025em; }
-  .sec-head p { grid-column: 2; margin: 12px 0 0; max-width: 720px; font-size: 19px; }
+  .sec-head p { margin: 12px 0 0; max-width: 720px; font-size: 19px; }
   .rule { height: 0; border-top: var(--line); position: relative; margin: 0; }
   .rule::before, .rule::after { content: ""; position: absolute; top: -9px; width: 3px; height: 15px; background: var(--ink); }
   .rule::before { left: 0; } .rule::after { right: 0; }
@@ -95,7 +93,7 @@
   .hero .lead { font-size: 19px; line-height: 1.6; max-width: 35em; margin: 0 0 32px; text-wrap: pretty; }
   .ctas { display: flex; flex-wrap: wrap; gap: 14px; }
 
-  /* the exploded tab */
+  /* the exploded browser */
   .stack { position: relative; padding: 18px 0 8px 0; }
   .layer { position: relative; border: var(--line); background: var(--white); padding: 12px 14px; margin-left: calc(var(--i) * 26px); margin-right: calc((3 - var(--i)) * 26px); margin-top: -2px; box-shadow: var(--shadow-sm); display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; align-items: baseline; }
   .layer + .layer { margin-top: 14px; }
@@ -208,18 +206,19 @@
   .steps { display: grid; gap: 26px; }
   .step { display: grid; grid-template-columns: 210px minmax(0, 1fr); border: var(--line); background: var(--white); box-shadow: var(--shadow); }
   .step-side { border-right: var(--line); padding: 16px; background: var(--paper); }
-  .step-side .no { font: 700 44px/1 var(--mono); display: block; margin-bottom: 10px; }
+  .step-side .no { font: 700 28px/1 var(--mono); display: inline-block; padding: 6px 12px; border: var(--line); margin-bottom: 12px; background: var(--violet); }
   .step-side b { font-size: 18px; display: block; line-height: 1.2; }
   .step-side small { font: 400 12.5px/1.5 var(--mono); display: block; margin-top: 8px; }
-  .step-body { min-width: 0; }
+  .step-body { min-width: 0; display: flex; flex-direction: column; background: var(--ink); }
+  .step-body pre { flex: 1; }
   .step-body pre { background: var(--ink); color: #f4f1e8; }
   .step-body .file { font: 700 12px var(--mono); padding: 7px 14px; border-bottom: var(--line); background: var(--yellow); }
   .step-body .file + pre { border-bottom: 0; }
-  .step-body p { margin: 0; padding: 12px 16px; font-size: 15.5px; border-top: var(--line); }
+  .step-body p { margin: 0; padding: 12px 16px; font-size: 15.5px; border-top: var(--line); background: var(--white); }
 
   /* reference */
   .ref { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 34px; align-items: start; }
-  .toc { position: sticky; top: 84px; border: var(--line); background: var(--white); box-shadow: var(--shadow-sm); }
+  .toc { position: sticky; top: 24px; border: var(--line); background: var(--white); box-shadow: var(--shadow-sm); }
   .toc a { display: block; padding: 8px 12px; border-bottom: var(--hair); font: 700 13px var(--mono); text-decoration: none; }
   .toc a:last-child { border-bottom: 0; }
   .toc a:hover { background: var(--violet); }
@@ -260,7 +259,7 @@
     .toc { position: static; display: flex; flex-wrap: wrap; }
     .toc a { border-bottom: 0; border-right: var(--hair); }
     .limits { grid-template-columns: minmax(0, 1fr); }
-    .bar nav a:not(.gh) { display: none; }
+    .nav-links .opt { display: none; }
   }
   @media (max-width: 640px) {
     .matrix thead { display: none; }
@@ -271,8 +270,6 @@
     .matrix td.st { padding-right: 0; }
     .matrix code { word-break: break-all; }
     section { padding: 52px 0; }
-    .sec-head { grid-template-columns: minmax(0, 1fr); }
-    .sec-head p { grid-column: 1; }
     .sec-no { justify-self: start; margin: 0 0 12px; }
     .uses { grid-template-columns: minmax(0, 1fr); }
     .use { border-right: 0; border-bottom: var(--line); }
@@ -288,18 +285,19 @@
 </head>
 <body>
 
-<header class="bar">
-  <div class="wrap">
+<header class="wrap top">
+  <nav aria-label="Sections">
     <a class="logo" href="#top"><i></i>laravel-rust-wasm</a>
-    <nav aria-label="Sections">
-      <a href="#why"><span>01</span>Why</a>
-      <a href="#how"><span>02</span>How</a>
-      <a href="#fit"><span>03</span>Fit</a>
-      <a href="#start"><span>04</span>Start</a>
-      <a href="#reference"><span>05</span>Reference</a>
-      <a class="gh" href="https://github.com/mateffy/laravel-rust-wasm">GitHub</a>
-    </nav>
-  </div>
+    <div class="nav-links">
+      <a class="opt" href="#why">Why</a>
+      <a class="opt" href="#how">Architecture</a>
+      <a href="#start">Install</a>
+      <a href="/demo/">Demo</a>
+      <a href="#reference">Docs</a>
+      <a class="opt" href="https://crates.io/crates/laravel-rust-wasm">Crate</a>
+      <a href="https://github.com/mateffy/laravel-rust-wasm">GitHub</a>
+    </div>
+  </nav>
 </header>
 
 <main id="top">
@@ -323,6 +321,8 @@
         <div><dt>State</dt><dd>Per visitor, optionally kept in IndexedDB</dd></div>
         <div><dt>Database</dt><dd>SQLite only; other drivers don't build for WASIX</dd></div>
         <div><dt>Payload</dt><dd>About 7 MB compressed, cached after the first visit</dd></div>
+        <div><dt>npm package</dt><dd><a href="https://www.npmjs.com/package/laravel-rust-wasm">laravel-rust-wasm</a>: the build and the browser runtime</dd></div>
+        <div><dt>Crate</dt><dd><a href="https://crates.io/crates/laravel-rust-wasm">laravel-rust-wasm</a>: goes into the app (<a href="https://docs.rs/laravel-rust-wasm">docs.rs</a>)</dd></div>
       </dl>
     </div>
 
@@ -341,7 +341,7 @@
         <line x1="240" y1="66" x2="240" y2="114" stroke="#000" stroke-width="3" marker-end="url(#head)"/>
         <text x="252" y="96" class="t-mono">app.wasm · once · 7 MB</text>
 
-        <!-- the tab -->
+        <!-- the browser -->
         <rect x="16" y="126" width="464" height="470" fill="#000"/>
         <rect x="8" y="118" width="464" height="470" fill="#fff" stroke="#000" stroke-width="3"/>
         <rect x="8" y="118" width="464" height="34" fill="#000"/>
@@ -349,7 +349,7 @@
         <rect x="36" y="130" width="10" height="10" fill="none" stroke="var(--paper)" stroke-width="2"/>
         <rect x="52" y="130" width="10" height="10" fill="none" stroke="var(--paper)" stroke-width="2"/>
         <text x="74" y="140" class="t-mono" fill="var(--paper)">your-site.com/demo/</text>
-        <text x="458" y="140" class="t-mono" fill="var(--yellow)" text-anchor="end">THE VISITOR'S TAB</text>
+        <text x="458" y="140" class="t-mono" fill="var(--yellow)" text-anchor="end">THE VISITOR'S BROWSER</text>
 
         <!-- request down on the left, response up on the right -->
         <line x1="110" y1="232" x2="110" y2="266" stroke="#000" stroke-width="3" marker-end="url(#head)"/>
@@ -369,7 +369,7 @@
           <rect x="38" y="272" width="300" height="54" fill="#000"/>
           <rect x="34" y="268" width="300" height="54" fill="var(--pink)" stroke="#000" stroke-width="3"/>
           <text x="48" y="291" class="t-head">Service worker</text>
-          <text x="48" y="311" class="t-mono">the tab's network · cookies</text>
+          <text x="48" y="311" class="t-mono">the browser's network · cookies</text>
         </g>
 
         <!-- the Web Worker that runs WebAssembly -->
@@ -400,7 +400,7 @@
         <text x="362" y="356" class="t-small">server and</text>
         <text x="362" y="374" class="t-small">database.</text>
       </svg>
-      <figcaption><span>Fig. 1 — One request, start to finish</span><span>nothing leaves the tab</span></figcaption>
+      <figcaption><span>Fig. 1 — One request, start to finish</span><span>nothing leaves the browser</span></figcaption>
     </figure>
   </div>
 </div>
@@ -442,15 +442,15 @@
 <section id="why">
   <div class="wrap">
     <div class="sec-head">
-      <span class="sec-no">§01</span>
+      <span class="sec-no">Why</span>
       <h2>Why run the server in the browser?</h2>
       <p>Each visitor gets a complete copy of your app: its own server, its own database, its own sessions. Nothing is shared, so nothing needs a server, a cleanup job, or abuse protection.</p>
     </div>
     <div class="uses">
-      <div class="use"><div class="n"><span>USE.01</span><i></i></div><h3>Demos that cost nothing to host</h3><p>Put a working app on GitHub Pages. Visitors sign up, write data, and break things. Their data never leaves their tab.</p></div>
-      <div class="use"><div class="n"><span>USE.02</span><i></i></div><h3>Docs with the real app inside</h3><p>Show a feature in the app that implements it, next to its code, instead of in screenshots.</p></div>
-      <div class="use"><div class="n"><span>USE.03</span><i></i></div><h3>Try before you install</h3><p>Let people use a package or a starter kit before they install a toolchain or clone a repository.</p></div>
-      <div class="use"><div class="n"><span>USE.04</span><i></i></div><h3>Bug reports you can open</h3><p>Share a link to an app in a known state, instead of steps to reproduce it.</p></div>
+      <div class="use"><div class="n"><span>DEMOS</span><i></i></div><h3>Demos that cost nothing to host</h3><p>Put a working app on GitHub Pages. Visitors sign up, write data, and break things. Their data never leaves their browser.</p></div>
+      <div class="use"><div class="n"><span>DOCS</span><i></i></div><h3>Docs with the real app inside</h3><p>Show a feature in the app that implements it, next to its code, instead of in screenshots.</p></div>
+      <div class="use"><div class="n"><span>TRIALS</span><i></i></div><h3>Try before you install</h3><p>Let people use a package or a starter kit before they install a toolchain or clone a repository.</p></div>
+      <div class="use"><div class="n"><span>BUG REPORTS</span><i></i></div><h3>Bug reports you can open</h3><p>Share a link to an app in a known state, instead of steps to reproduce it.</p></div>
     </div>
     <p class="note">Not for production. The data lives only in the browser, and each visitor runs their own copy. Use it to show an app, not to host one.</p>
   </div>
@@ -459,7 +459,7 @@
 <section id="how">
   <div class="wrap">
     <div class="sec-head">
-      <span class="sec-no">§02</span>
+      <span class="sec-no">Architecture</span>
       <h2>How it works</h2>
       <p>Two halves. On your machine, a build command turns your app into a bundle. In the browser, a runtime starts the bundle and connects it to the page.</p>
     </div>
@@ -475,7 +475,7 @@
     </div>
 
     <div class="lane run">
-      <div class="lane-head"><span>B · Run — in the visitor's tab</span><span>mountApp() / startApp()</span></div>
+      <div class="lane-head"><span>B · Run — in the visitor's browser</span><span>mountApp() / startApp()</span></div>
       <div class="flow" style="--n:4">
         <div class="node"><span class="id">B1</span><b>Isolate the page</b><small>The service worker adds COOP and COEP. The page loads once more, the first time.</small></div>
         <div class="node"><span class="id">B2</span><b>Boot the runtime</b><small>Wasmer starts in a Web Worker and loads app.wasm with your files.</small></div>
@@ -497,7 +497,7 @@
       </div>
       <div class="parts">
         <div class="part"><h3>WASIX <span class="tag">runtime</span></h3><p>WebAssembly with sockets, threads, and files. That is what lets a Tokio HTTP server run unchanged.</p></div>
-        <div class="part"><h3>Service worker <span class="tag">network</span></h3><p>The tab's network for the app. Requests of every other page of your site go out unchanged.</p></div>
+        <div class="part"><h3>Service worker <span class="tag">network</span></h3><p>The app's network in the browser. Requests of every other page of your site go out unchanged.</p></div>
         <div class="part"><h3>Isolation <span class="tag">static hosts</span></h3><p>The runtime needs <code>SharedArrayBuffer</code>, so the page must be cross-origin isolated. The worker adds those headers, so no host setup is needed.</p></div>
         <div class="part"><h3>Cookie jar <span class="tag">sessions</span></h3><p>Browsers ignore <code>Set-Cookie</code> from a service worker. The worker keeps the cookies itself, so logins and CSRF work.</p></div>
       </div>
@@ -508,7 +508,7 @@
 <section id="fit">
   <div class="wrap">
     <div class="sec-head">
-      <span class="sec-no">§03</span>
+      <span class="sec-no">Fit</span>
       <h2>Does your app fit?</h2>
       <p>If it runs on SQLite with sync or database queues, it most likely does. These are the parts that work in the browser, and the ones that don't build for WASIX.</p>
     </div>
@@ -532,13 +532,13 @@
 <section id="start">
   <div class="wrap">
     <div class="sec-head">
-      <span class="sec-no">§04</span>
+      <span class="sec-no">Install</span>
       <h2>Get started</h2>
       <p>Add the crate to your app, build the bundle, add the Vite plugin to a page, and mount the app.</p>
     </div>
     <div class="steps">
       <div class="step">
-        <div class="step-side"><span class="no">00</span><b>Add the crate</b><small>Browser settings, <code>in_browser()</code>, and the WASIX shims. No change on a server.</small></div>
+        <div class="step-side"><span class="no">1</span><b>Add the crate</b><small>Browser settings, <code>in_browser()</code>, and the WASIX shims. No change on a server.</small></div>
         <div class="step-body">
 <pre>cargo add <span class="v">laravel-rust-wasm</span>
 
@@ -549,7 +549,7 @@
         </div>
       </div>
       <div class="step">
-        <div class="step-side"><span class="no">01</span><b>Build the bundle</b><small>Needs cargo-wasix and wasixcc, once.</small></div>
+        <div class="step-side"><span class="no">2</span><b>Build the bundle</b><small>Needs cargo-wasix and wasixcc, once.</small></div>
         <div class="step-body">
 <pre><span class="c"># the toolchain, once</span>
 cargo install cargo-wasix wasixcc
@@ -562,7 +562,7 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
         </div>
       </div>
       <div class="step">
-        <div class="step-side"><span class="no">02</span><b>Add the Vite plugin</b><small>In the project of the page, next to Vite.</small></div>
+        <div class="step-side"><span class="no">3</span><b>Add the Vite plugin</b><small>In the project of the page, next to Vite.</small></div>
         <div class="step-body">
           <div class="file">vite.config.js</div>
 <pre><span class="k">import</span> { defineConfig } <span class="k">from</span> <span class="s">'vite'</span>;
@@ -575,7 +575,7 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
         </div>
       </div>
       <div class="step">
-        <div class="step-side"><span class="no">03</span><b>Mount the app</b><small>A start card with steps and a console, or your own UI with <code>startApp</code>.</small></div>
+        <div class="step-side"><span class="no">4</span><b>Mount the app</b><small>A start card with steps and a console, or your own UI with <code>startApp</code>.</small></div>
         <div class="step-body">
           <div class="file">main.js</div>
 <pre><span class="k">import</span> <span class="s">'laravel-rust-wasm/ui.css'</span>;
@@ -596,7 +596,7 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
 <section id="reference">
   <div class="wrap">
     <div class="sec-head">
-      <span class="sec-no">§05</span>
+      <span class="sec-no">Docs</span>
       <h2>Reference</h2>
       <p>The settings of the build, the options of the runtime, and what to publish.</p>
     </div>
@@ -614,7 +614,7 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
       <div>
         <article class="doc" id="r-crate">
           <h3>The crate</h3>
-          <p>The crate <code>laravel-rust-wasm</code> goes into the app. The runtime sets <code>LARAVEL_RUST_WASM=true</code> in the app's <code>.env</code>; the crate reads it.</p>
+          <p>The crate <a href="https://crates.io/crates/laravel-rust-wasm"><code>laravel-rust-wasm</code></a> goes into the app. Its API docs are on <a href="https://docs.rs/laravel-rust-wasm">docs.rs</a>. The runtime sets <code>LARAVEL_RUST_WASM=true</code> in the app's <code>.env</code>; the crate reads it.</p>
           <div class="table-wrap"><table>
             <thead><tr><th>Part</th><th>What it does</th></tr></thead>
             <tbody>
@@ -696,7 +696,7 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
             <thead><tr><th>Question</th><th>Answer</th></tr></thead>
             <tbody>
               <tr><td>What is kept</td><td>The files under <code>paths</code> (default: <code>['storage']</code>), such as the SQLite database, and <code>APP_KEY</code>, so sessions and encrypted values stay valid. The service worker keeps the cookies already.</td></tr>
-              <tr><td>When</td><td>After the app has been quiet for a moment after a request, when the tab is hidden, and once after the setup. A save never catches a request half done.</td></tr>
+              <tr><td>When</td><td>After the app has been quiet for a moment after a request, when the page is hidden, and once after the setup. A save never catches a request half done.</td></tr>
               <tr><td>Where</td><td>IndexedDB, under <code>key</code> (default: the bundle URL). Each save replaces the last one in one transaction.</td></tr>
               <tr><td>Start again</td><td><code>clearPersisted(key)</code>. While the app runs, call <code>forget()</code> instead: it also stops the saving.</td></tr>
               <tr><td>New versions</td><td>A new bundle starts with the saved files. Run <code>migrate --force</code> in the setup to bring the database up to date.</td></tr>
@@ -730,8 +730,8 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
         <article class="doc" id="r-limits">
           <h3>Limits</h3>
           <div class="limits">
-            <div class="limit"><h3>Data stays in the browser</h3><p>Without <code>persist</code>, a reload starts with new databases. With it, the data stays in this browser only, and the browser may clear it. Links into the app open only in the same browser, while the tab runs it.</p></div>
-            <div class="limit"><h3>One app per origin</h3><p>A second tab, or a reload, replaces the app of the first tab.</p></div>
+            <div class="limit"><h3>Data stays in the browser</h3><p>Without <code>persist</code>, a reload starts with new databases. With it, the data stays in this browser only, and the browser may clear it. Links into the app open only in the same browser, while a page runs it.</p></div>
+            <div class="limit"><h3>One app per origin</h3><p>A second page that runs the app, or a reload, replaces the app of the first.</p></div>
             <div class="limit"><h3>Alpha parts</h3><p>The Wasmer SDK is in alpha, and the WASIX toolchain is behind the newest Rust. The build skips the app's <code>rust-version</code> check.</p></div>
           </div>
         </article>

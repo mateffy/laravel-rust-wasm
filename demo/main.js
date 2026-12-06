@@ -81,7 +81,7 @@ try {
     // The demo opens on the guestbook; its Home link leads to the starter's welcome page.
     app.iframe.src = new URL('guestbook', app.url).href;
     screen.append(app.iframe);
-    status('ready', 'localhost:8000 · served from this tab');
+    status('ready', 'localhost:8000 · served from your browser');
     write('Ready. Each request of the app appears here. Your data stays in this browser.', 'step');
 } catch (error) {
     status('error', 'the app did not start');

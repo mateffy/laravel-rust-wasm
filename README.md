@@ -38,7 +38,7 @@ npx laravel-rust-wasm build --out web/public/bundle
 import { startApp } from 'laravel-rust-wasm';
 
 const app = await startApp({ bundle: 'bundle/', persist: true });
-document.body.append(app.iframe);   // the app, served from this tab
+document.body.append(app.iframe);   // the app, served from the browser
 ```
 
 > **This package is one of two parts.** It builds the app and runs it in the page. Your app also needs the crate [`laravel-rust-wasm`](https://crates.io/crates/laravel-rust-wasm), and the page must be published with its service worker at the root of the site. For the full setup, from your app to a published page, follow [Getting started](https://laravel-rust-wasm.mateffy.org/#start) on the website.
@@ -220,7 +220,7 @@ startApp({
 ```
 
 - **What is kept.** The files under `paths` (default: `['storage']`), such as the SQLite database, and `APP_KEY`, so sessions and encrypted values stay valid. The service worker keeps the cookies already.
-- **When.** After the app has been quiet for a moment after a request, when the tab is hidden, and once after the setup. A save never catches a request half done, and each save replaces the last one in one IndexedDB transaction.
+- **When.** After the app has been quiet for a moment after a request, when the page is hidden, and once after the setup. A save never catches a request half done, and each save replaces the last one in one IndexedDB transaction.
 - **Where.** IndexedDB, under `key` (default: the bundle URL). The runtime asks the browser to keep the storage (`navigator.storage.persist()`), but a browser may still clear it.
 - **Starting again.** `clearPersisted(key)` from `laravel-rust-wasm` deletes the saved data. While the app runs, call `forget()` of the result of `startApp` instead: it also stops the saving, which would otherwise save the data again when the page reloads.
 - **New versions.** A new bundle starts with the saved files. Run `migrate --force` in the setup to bring the database up to date.
@@ -258,8 +258,8 @@ The service worker shares the origin of your site:
 
 ## Limits
 
-- **Data in the browser.** Without `persist`, a reload starts with new databases. With it, the data stays in this browser only, and the browser may clear it. Links to the app open only in the same browser, while the tab runs the app.
-- **One app per origin.** The service worker serves one app. A second tab, or a reload, replaces the app of the first tab.
+- **Data in the browser.** Without `persist`, a reload starts with new databases. With it, the data stays in this browser only, and the browser may clear it. Links to the app open only in the same browser, while a page runs the app.
+- **One app per origin.** The service worker serves one app. A second page that runs the app, or a reload, replaces the app of the first.
 - **Download size.** The binary is about 20 MB, about 7 MB compressed. The browser caches it after the first visit.
 - **Alpha software.** The Wasmer SDK is in alpha. The WASIX toolchain is behind the newest Rust, so the build skips the app's `rust-version` check.
 - **Cookies only in the worker.** JavaScript in the app cannot read cookies with `document.cookie`.
