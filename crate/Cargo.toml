@@ -11,7 +11,7 @@ homepage = "https://laravel-rust-wasm.mateffy.org"
 documentation = "https://docs.rs/laravel-rust-wasm"
 keywords = ["laravel", "wasm", "wasix", "webassembly", "browser"]
 categories = ["wasm", "web-programming"]
-include = ["/src", "/README.md"]
+include = ["/src", "/README.md", "/LICENSE"]
 
 [lib]
 name = "laravel_rust_wasm"
