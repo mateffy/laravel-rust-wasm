@@ -1,0 +1,16 @@
+{
+    "name": "laravel-rust-wasm-demo",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "publish": "node publish.mjs"
+    },
+    "dependencies": {
+        "laravel-rust-wasm": "file:.."
+    },
+    "devDependencies": {
+        "vite": "7.3.8"
+    }
+}

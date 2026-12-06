@@ -294,12 +294,12 @@
       <h1>Your Laravel Rust app, in a <mark>browser tab</mark>.</h1>
       <p class="lead">laravel-rust-wasm compiles your app to WebAssembly. In the visitor's tab, it starts the app's own HTTP server and SQLite database. After the page loads, no server answers a request.</p>
       <div class="ctas">
-        <a class="btn violet" href="https://laravel-tenants.mateffy.org/demo/">Open a live app <span class="k">5 s boot</span></a>
+        <a class="btn violet" href="/demo/">Open the live demo <span class="k">7 MB</span></a>
         <a class="btn" href="#start">Get started</a>
       </div>
     </div>
 
-    <div>
+    <div class="stack-col">
       <div class="stack" aria-label="What runs in the tab">
         <div class="wire" aria-hidden="true"></div>
         <div class="layer tab" style="--i:0"><b><span class="dots"><i></i><i></i><i></i></span>A browser tab</b><span class="mono">your page</span><small>Static files from any host. A service worker sends the app's requests to the server below.</small></div>
@@ -315,17 +315,20 @@
 <section style="padding-top:24px">
   <div class="wrap boot">
     <div class="term">
-      <div class="term-bar"><span>boot log — laravel-tenants demo</span><span class="live">in the tab</span></div>
-<pre><span class="c"># measured on laravel-tenants.mateffy.org/demo</span>
-<span class="y">[1/5]</span> download  app.wasm, 24.0 MB <span class="v">(8.1 MB gzip)</span>  <span class="s">1.1 s</span>
-<span class="y">[2/5]</span> runtime   Wasmer, in a Web Worker          <span class="s">2.1 s</span>
-<span class="y">[3/5]</span> setup     migrate --database=central       <span class="s">1.5 s</span>
-<span class="y">[4/5]</span> setup     db:seed --database=central       <span class="s">1.0 s</span>
-<span class="y">[5/5]</span> serve     listening on 0.0.0.0:8000        <span class="s">0.6 s</span>
+      <div class="term-bar"><span>The live demo</span><a class="live" href="/demo/">open /demo/</a></div>
+<pre><span class="c"># the Laravel Rust starter app, with a guestbook</span>
+<span class="y">$</span> laravel new example --rust
+<span class="y">$</span> npx laravel-rust-wasm build --app example
 
-<span class="f">GET</span>  /                 <span class="ok">200</span>  the central home page
-<span class="f">POST</span> /signin           <span class="ok">302</span>  sessions, cookies, CSRF
-<span class="f">GET</span>  /@acme/settings   <span class="ok">200</span>  Inertia + React</pre>
+<span class="c"># in your tab, on /demo/</span>
+<span class="y">[1/5]</span> download   app.wasm
+<span class="y">[2/5]</span> runtime    Wasmer, in a Web Worker
+<span class="y">[3/5]</span> setup      migrate --force
+<span class="y">[4/5]</span> setup      db:seed --force
+<span class="y">[5/5]</span> serve      listening on 0.0.0.0:8000
+
+<span class="f">GET</span>  /           <span class="ok">200</span>  the welcome page
+<span class="f">POST</span> /guestbook  <span class="ok">302</span>  validation, CSRF, SQLite</pre>
     </div>
     <div class="spec">
       <h3>Spec sheet</h3>
@@ -333,8 +336,8 @@
         <dt>Input</dt><dd>A Laravel Rust app that can use SQLite</dd>
         <dt>Output</dt><dd><code>app.wasm</code>, <code>files.json</code>, <code>manifest.json</code></dd>
         <dt>Hosting</dt><dd>Any static host, such as GitHub Pages. No special headers.</dd>
-        <dt>Download</dt><dd>About 8 MB, compressed</dd>
-        <dt>Start</dt><dd>About 5 seconds</dd>
+        <dt>Download</dt><dd>About 7 MB, compressed</dd>
+        <dt>Start</dt><dd>A few seconds. The demo shows each step.</dd>
         <dt>Browsers</dt><dd>Current Chrome, Edge, and Firefox</dd>
         <dt>Data</dt><dd>One sandbox per tab, deleted on close</dd>
         <dt>Status</dt><dd>Experimental. The Wasmer SDK is in alpha.</dd>
@@ -414,14 +417,14 @@
     <div class="sec-head">
       <span class="sec-no">§03</span>
       <h2>Does your app fit?</h2>
-      <p>If it runs on SQLite with sync or database queues, it most likely does. These are the parts the laravel-tenants demo uses, and the ones that don't build for WASIX.</p>
+      <p>If it runs on SQLite with sync or database queues, it most likely does. These are the parts that work in a tab, and the ones that don't build for WASIX.</p>
     </div>
     <table class="matrix">
       <thead><tr><th>Part of the app</th><th>Status</th><th>Notes</th></tr></thead>
       <tbody>
         <tr><td>Routing, middleware, handlers</td><td class="st"><span class="yes">YES</span></td><td>Unchanged.</td></tr>
         <tr><td>Inertia, React, Vite assets</td><td class="st"><span class="yes">YES</span></td><td>Build <code>public/build</code> first. It goes into the bundle.</td></tr>
-        <tr><td>SQLite</td><td class="st"><span class="yes">YES</span></td><td>Files in the sandbox, including one database per tenant.</td></tr>
+        <tr><td>SQLite</td><td class="st"><span class="yes">YES</span></td><td>Files in the sandbox. Several databases work too.</td></tr>
         <tr><td>Sessions, login, CSRF</td><td class="st"><span class="yes">YES</span></td><td>Through the worker's cookie jar. Call <code>middleware.trust_proxies(["*"])</code> so URLs use the page's origin.</td></tr>
         <tr><td>Queued jobs</td><td class="st"><span class="part-ok">SYNC</span></td><td><code>QUEUE_CONNECTION=sync</code>. No worker process runs beside the server.</td></tr>
         <tr><td>Scheduler</td><td class="st"><span class="no">NO</span></td><td>Only the server and your setup commands run.</td></tr>
@@ -508,10 +511,10 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
           <div class="code"><div class="file">laravel-rust-wasm.json</div><pre>{
     <span class="s">"features"</span>: {
         <span class="s">"laravel-rust"</span>: [<span class="s">"database-sqlite"</span>],
-        <span class="s">"laravel-tenants"</span>: [<span class="s">"sqlite"</span>]
+        <span class="s">"my-crate"</span>: [<span class="s">"sqlite"</span>]
     },
     <span class="s">"files"</span>: [<span class="s">"public"</span>, <span class="s">"resources/views"</span>],
-    <span class="s">"directories"</span>: [<span class="s">"storage/app"</span>, <span class="s">"storage/tenants"</span>]
+    <span class="s">"directories"</span>: [<span class="s">"storage/app"</span>, <span class="s">"storage/framework"</span>]
 }</pre></div>
           <div class="table-wrap"><table>
             <thead><tr><th>Key</th><th>Default</th><th>What it is</th></tr></thead>
@@ -564,7 +567,7 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
             <thead><tr><th>Option</th><th>Default</th><th>What it is</th></tr></thead>
             <tbody>
               <tr><td><code>rootOutDir</code></td><td><code>&lt;outDir&gt;-root</code></td><td>Where <code>vite build</code> writes the files for the root of the site.</td></tr>
-              <tr><td><code>appPaths</code></td><td><code>[]</code></td><td>Path prefixes of the app that may open in a tab of their own, such as <code>['/@']</code> for shared links. While a page runs the app, the service worker sends them to it.</td></tr>
+              <tr><td><code>appPaths</code></td><td><code>[]</code></td><td>Path prefixes of the app that may open in a tab of their own, such as <code>['/share/']</code> for shared links. While a page runs the app, the service worker sends them to it.</td></tr>
             </tbody>
           </table></div>
         </article>
@@ -597,7 +600,7 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
 
 <footer>
   <div class="wrap">
-    <span>laravel-rust-wasm 0.1.0 · MIT · runs the <a href="https://laravel-tenants.mateffy.org/demo/">laravel-tenants demo</a></span>
+    <span>laravel-rust-wasm 0.1.0 · MIT</span>
     <span><a href="https://github.com/mateffy/laravel-rust-wasm">GitHub</a> · <a href="https://laravel.com/rust/docs">Laravel Rust</a> · <a href="https://wasix.org">WASIX</a> · <a href="https://wasmer.io">Wasmer</a></span>
   </div>
 </footer>

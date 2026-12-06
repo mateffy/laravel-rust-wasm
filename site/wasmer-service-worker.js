@@ -214,6 +214,9 @@ async function forwardRequest(route, request, path) {
         ([name]) => !['cookie', 'sec-fetch-site'].includes(name.toLowerCase()),
     );
     headers.push(['sec-fetch-site', fetchSite(request)]);
+    // The browser keeps the referrer out of a service worker's headers. The app needs it, such as to
+    // redirect back to a form that failed validation.
+    if (request.referrer && request.referrer !== 'about:client') headers.push(['referer', request.referrer]);
     // Like a reverse proxy: the guest sees `Host: localhost`, so tell it the origin the browser used.
     headers.push(
         ['x-forwarded-host', scope.location.host],
