@@ -27,20 +27,21 @@
 
 The app, its HTTP server, and its SQLite databases run in the tab, compiled to [WASIX](https://wasix.org). After the page loads, no server is involved. Each visitor gets an instance of their own.
 
-```rust
-// src/app.rs: the crate goes into the app
-.with_providers(|providers| {
-    providers.add(laravel_rust_wasm::WasmServiceProvider);
-})
+This is the npm package. It builds your app into a bundle, and runs the bundle in a page:
+
+```bash
+npx laravel-rust-wasm build --out web/public/bundle
 ```
 
 ```js
-// main.js: the npm package runs the app in the page
+// main.js
 import { startApp } from 'laravel-rust-wasm';
 
 const app = await startApp({ bundle: 'bundle/', persist: true });
 document.body.append(app.iframe);   // the app, served from this tab
 ```
+
+> **This package is one of two parts.** It builds the app and runs it in the page. Your app also needs the crate [`laravel-rust-wasm`](https://crates.io/crates/laravel-rust-wasm), and the page must be published with its service worker at the root of the site. For the full setup, from your app to a published page, follow [Getting started](https://laravel-rust-wasm.mateffy.org/#start) on the website.
 
 > Status: experimental. The [Wasmer SDK](https://www.npmjs.com/package/@wasmer/sdk) is in alpha, and the WASIX toolchain is behind the newest Rust. Try the [live demo](https://laravel-rust-wasm.mateffy.org/demo/) before you depend on it.
 
@@ -50,20 +51,19 @@ document.body.append(app.iframe);   // the app, served from this tab
 
 1. [What it is](#what-it-is)
 2. [Requirements](#requirements)
-3. [Add the crate to your app](#add-the-crate-to-your-app)
-4. [Build the bundle](#build-the-bundle)
-5. [Run it in a page](#run-it-in-a-page)
-6. [Keep data between visits](#keep-data-between-visits)
-7. [Publish](#publish)
-8. [How it works](#how-it-works)
-9. [Limits](#limits)
-10. [Disclaimer](#disclaimer)
+3. [Build the bundle](#build-the-bundle)
+4. [Run it in a page](#run-it-in-a-page)
+5. [Keep data between visits](#keep-data-between-visits)
+6. [Publish](#publish)
+7. [How it works](#how-it-works)
+8. [Limits](#limits)
+9. [Disclaimer](#disclaimer)
 
 ---
 
 ## What it is
 
-The project has two parts with the same name:
+The project has two parts with the same name. This README documents the npm package. The [crate's README](https://github.com/mateffy/laravel-rust-wasm/tree/main/crate) documents the crate.
 
 | Part | Where it goes | What it does |
 |---|---|---|
@@ -75,6 +75,19 @@ The project has two parts with the same name:
 ## Requirements
 
 - An app that can use SQLite. The drivers for MySQL, PostgreSQL, Redis, and SQS do not build for WASIX.
+- The crate `laravel-rust-wasm` in the app, with its provider registered. It makes the app work behind the service worker and in the page's iframe. Refer to the [crate's README](https://github.com/mateffy/laravel-rust-wasm/tree/main/crate):
+
+  ```bash
+  cargo add laravel-rust-wasm
+  ```
+
+  ```rust
+  // src/app.rs
+  .with_providers(|providers| {
+      providers.add(laravel_rust_wasm::WasmServiceProvider);
+  })
+  ```
+
 - [cargo-wasix](https://wasix.org) and wasixcc, to build:
 
   ```bash
@@ -84,29 +97,6 @@ The project has two parts with the same name:
   ```
 
 - A current Chrome, Edge, or Firefox, to run.
-
----
-
-## Add the crate to your app
-
-The crate `laravel-rust-wasm` goes into the app. Its provider applies the settings that the app needs in the browser, and changes nothing on a server:
-
-```bash
-cargo add laravel-rust-wasm
-```
-
-```rust
-// src/app.rs
-.with_providers(|providers| {
-    providers.add(laravel_rust_wasm::WasmServiceProvider);
-})
-```
-
-- In the browser, the provider trusts the forwarded headers of the service worker, so URLs use the page's origin, and removes `X-Frame-Options`, so the page can show the app in an iframe.
-- `laravel_rust_wasm::in_browser()` tells app code whether it runs in a tab, such as to skip sending mail.
-- On WASIX, the crate provides the symbols that SQLite and `getrandom` need. Without the crate, the build adds them to a copy of `src/main.rs`.
-
-The runtime sets `LARAVEL_RUST_WASM=true` in the app's `.env`, which the provider reads. The [crate's README](https://github.com/mateffy/laravel-rust-wasm/tree/main/crate) has the details.
 
 ---
 
@@ -128,7 +118,7 @@ The build works on a copy in `target/wasm/app`. It changes these things in the c
 
 - Laravel Rust keeps only the `database-sqlite` feature.
 - Path dependencies outside the app, such as `path = "../my-crate"`, point at the same directory as before.
-- `mimalloc` is left out for WASIX, and `src/main.rs` gets the few functions that WASIX needs.
+- `mimalloc` is left out for WASIX. Without the crate, `src/main.rs` also gets the few functions that WASIX needs.
 - The crates that talk to the operating system, such as `tokio` and `libc`, come from the [WASIX registry](https://cargo-registry.wasix.org/).
 - Three crates get small fixes from `patches/`: `cap-primitives` (file rights), `crossterm` (no terminal), and `symlink` (no symbolic links).
 

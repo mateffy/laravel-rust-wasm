@@ -25,12 +25,10 @@
 
 **Run a Laravel Rust app directly in the browser using WebAssembly.**
 
-This crate is the Rust side of [laravel-rust-wasm](https://laravel-rust-wasm.mateffy.org). The npm package of the same name builds the app and runs it in the browser. This crate goes into the app.
+This is the crate. It goes into your Laravel Rust app, and makes the app work in a browser tab: behind the service worker that sends it the page's requests, and in the page's iframe. On a server, it changes nothing.
 
-```toml
-# Cargo.toml
-[dependencies]
-laravel-rust-wasm = "0.1"
+```bash
+cargo add laravel-rust-wasm
 ```
 
 ```rust
@@ -39,6 +37,8 @@ laravel-rust-wasm = "0.1"
     providers.add(laravel_rust_wasm::WasmServiceProvider);
 })
 ```
+
+> **This crate is one of two parts.** On its own, it does not build your app for the browser or run it. The npm package [`laravel-rust-wasm`](https://www.npmjs.com/package/laravel-rust-wasm) does that: it compiles the app to WASIX, and runs it in a page with a service worker. For the full setup, from your app to a published page, follow [Getting started](https://laravel-rust-wasm.mateffy.org/#start) on the website.
 
 > Status: experimental. The [Wasmer SDK](https://www.npmjs.com/package/@wasmer/sdk) is in alpha, and the WASIX toolchain is behind the newest Rust. Try the [live demo](https://laravel-rust-wasm.mateffy.org/demo/) before you depend on it.
 
@@ -50,9 +50,15 @@ laravel-rust-wasm = "0.1"
 | `in_browser()` | Whether the app runs in a browser tab. Use it to change what doesn't work there, such as sending mail or calling other services. `false` when the provider is not registered. |
 | WASIX shims | On `target_os = "wasi"` only: `sqlite3_load_extension`, which sqlx links but SQLite for WebAssembly doesn't have, and the custom backend of `getrandom`, from WASIX's `getentropy`. |
 
-The runtime of the npm package sets `LARAVEL_RUST_WASM=true` in the app's `.env`. The provider reads it as `WasmConfig::browser`.
+## Configuration
 
-When the app depends on this crate, `laravel-rust-wasm build` no longer adds the shims to `src/main.rs`.
+| Variable | Default | What it is |
+|---|---|---|
+| `LARAVEL_RUST_WASM` | `false` | Whether the app runs in a browser tab. The runtime of the npm package sets it to `true` in the app's `.env`. The provider reads it as `WasmConfig::browser`. |
+
+To test how your app behaves in the browser, set `LARAVEL_RUST_WASM=true` in the test's environment.
+
+When the app depends on this crate, `laravel-rust-wasm build` of the npm package no longer adds the shims to `src/main.rs`.
 
 ## Example
 
