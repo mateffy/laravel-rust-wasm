@@ -1,6 +1,6 @@
 [package]
 name = "laravel-rust-wasm"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.99"
 description = "Run a Laravel Rust app directly in the browser using WebAssembly: the WASIX shims and browser settings of laravel-rust-wasm"
