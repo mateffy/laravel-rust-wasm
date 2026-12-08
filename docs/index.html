@@ -8,6 +8,7 @@
 <meta name="description" content="Compile a Laravel Rust app to WebAssembly and run it, with its HTTP server and SQLite database, directly in the browser. No server after the page loads.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='1.5' y='1.5' width='29' height='29' fill='%23b8a6ff' stroke='black' stroke-width='3'/><rect x='7' y='7' width='18' height='18' fill='none' stroke='black' stroke-width='3'/><rect x='13' y='13' width='6' height='6' fill='black'/></svg>">
 <link rel="stylesheet" href="/assets/fonts.css">
+<script>document.documentElement.classList.add('js')</script>
 <style>
   :root {
     --ink: #000;
@@ -257,6 +258,115 @@
   @media (max-width: 760px) { .other { grid-template-columns: minmax(0, 1fr); } }
   footer .disclaimer { flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.6; color: #b9b5aa; }
 
+  /* reveal on scroll: only with JavaScript, so the page shows without it */
+  .js .reveal { opacity: 0; transform: translateY(22px); transition: opacity .5s ease, transform .5s cubic-bezier(.2, .8, .3, 1); transition-delay: var(--delay, 0s); }
+  .js .reveal.in { opacity: 1; transform: none; }
+  .js .matrix tr.reveal { transform: translateX(-14px); }
+  .js .matrix tr.reveal.in { transform: none; }
+  .js .matrix tr.reveal .st span { transform: scale(0) rotate(-8deg); transition: transform .4s cubic-bezier(.3, 1.6, .5, 1); transition-delay: calc(var(--delay, 0s) + .25s); }
+  .js .matrix tr.reveal.in .st span { transform: none; }
+
+  /* hero figure: the app arrives once, then requests go round */
+  .hnode rect:nth-child(2), .hnode text { transition: transform .25s cubic-bezier(.3, 1.4, .5, 1); }
+  .hnode.lit rect:nth-child(2), .hnode.lit text { transform: translate(-4px, -4px); }
+  .hnode.lit rect:nth-child(1) { fill: #000; }
+  .h-label { opacity: 0; transition: opacity .25s; }
+  .h-label.on { opacity: 1; }
+  .h-label.pop { animation: h-pop .4s cubic-bezier(.3, 1.6, .5, 1); transform-box: fill-box; transform-origin: left center; }
+  @keyframes h-pop { from { transform: scale(.4); } }
+  .h-bar.done { transition: opacity .5s !important; opacity: 0; }
+  .h-pop { opacity: 0; transform-box: fill-box; transition: opacity .2s, translate .25s cubic-bezier(.3, 1.4, .5, 1); translate: -8px 0; }
+  .h-pop.on { opacity: 1; translate: 0 0; }
+  .h-stamp { transform-box: fill-box; transform-origin: center; transition: transform .45s cubic-bezier(.3, 1.7, .5, 1), opacity .2s; }
+  .h-stamp.hidden { transform: scale(0); opacity: 0; }
+
+  /* the live demo's log types itself */
+  pre[data-boot] .cursor { display: inline-block; width: .6em; height: 1.1em; vertical-align: -.2em; background: var(--yellow); animation: blink 1s steps(2) infinite; }
+  pre[data-boot] .busy { color: var(--yellow); }
+  pre[data-boot] .arrive .ok { display: inline-block; animation: h-pop .4s cubic-bezier(.3, 1.6, .5, 1); }
+
+  /* the build and run lanes: each stage lights up in turn */
+  .js .lane .node { transition: transform .25s cubic-bezier(.3, 1.4, .5, 1), box-shadow .25s, background-color .25s; }
+  .js .lane .node.on { transform: translate(-4px, -4px); box-shadow: 4px 4px 0 var(--ink); background: var(--white); }
+  .js .lane.build .node.on { background: var(--yellow); }
+  .js .lane.run .node.on { background: var(--blue); }
+  .lane .node .id::after { content: ""; }
+  .lane .node.done .id::after { content: " · done"; }
+  .lane .node.on .id::after { content: " · running"; animation: blink 1s steps(2) infinite; }
+  .lane .node.sent::after { animation: shove .5s ease; }
+  @keyframes shove { 50% { translate: 6px 0; } }
+  @media (max-width: 980px) { @keyframes shove { 50% { translate: 0 6px; } } }
+  .lane-head span:last-child::after { content: ""; display: inline-block; width: 8px; height: 13px; margin-left: 6px; vertical-align: -1px; }
+  .lane.running .lane-head span:last-child::after { background: var(--ink); animation: blink 1s steps(2) infinite; }
+
+  /* "One request": an isometric scene, drawn by assets/site.js */
+  .sub { margin: 0 0 14px; font-size: 24px; }
+  .flow-scene { border: var(--line); box-shadow: var(--shadow); background: #fbf6e8; margin-bottom: 26px; }
+  .flow-scroll { overflow: hidden; }
+  .flow-scene svg { display: block; width: 100%; height: auto; }
+  .flow-scene .iso-box polygon, .flow-scene .iso-box path, .flow-scene .iso-box ellipse { stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+  .flow-scene .iso-grid { stroke: #00000014; stroke-width: 1; }
+  .flow-scene .iso-zone { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 8 6; }
+  .flow-scene .iso-ground-text { font: 700 12px var(--mono); letter-spacing: .12em; fill: #00000066; }
+  .flow-scene .iso-track { fill: none; stroke: #0000001a; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+  .flow-scene .iso-wire { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-dasharray: 3 7; stroke-linecap: round; opacity: 0; transition: opacity .2s; }
+  .flow-scene .iso-wire.active { opacity: 1; animation: march .5s linear infinite; }
+  @keyframes march { to { stroke-dashoffset: -11; } }
+  .flow-scene .iso-slot { fill: #0000002e; stroke: var(--ink); stroke-width: 2; }
+  .flow-scene .iso-led { fill: #00000040; stroke: var(--ink); stroke-width: 1.5; }
+  .flow-scene .iso-led.on { fill: var(--green); }
+  .flow-scene .iso-led.blink { fill: var(--green); animation: led .5s steps(2) infinite; }
+  .flow-scene .iso-led.blink:nth-child(4n) { animation-delay: .25s; }
+  @keyframes led { 50% { fill: var(--yellow); } }
+  .flow-scene .iso-face-text { font: 700 18px "Space Grotesk", sans-serif; }
+  .flow-scene .iso-face-big { font: 700 24px var(--mono); }
+  .flow-scene .iso-face-small { font: 400 11px var(--mono); }
+  .flow-scene .iso-screen-url { font: 700 9px var(--mono); }
+  .flow-scene .iso-screen-title { font: 700 15px "Space Grotesk", sans-serif; }
+  .flow-scene .iso-screen-pill { font: 700 11px var(--mono); }
+  .flow-scene .iso-sticker rect:nth-child(2) { stroke: var(--ink); stroke-width: 2.5; }
+  .flow-scene .iso-sticker text { font: 700 13px var(--mono); }
+  .flow-scene .iso-state-title { font: 700 13px var(--mono); }
+  .flow-scene .iso-state-status { font: 700 11px var(--mono); text-transform: uppercase; }
+  .flow-scene .iso-state-pct { font: 700 15px "Space Grotesk", sans-serif; }
+  .flow-scene .iso-grow { transition: width .4s cubic-bezier(.3, .7, .4, 1); }
+  .flow-scene .iso-sticker.bump { animation: bump .45s cubic-bezier(.3, 1.6, .5, 1); transform-box: fill-box; transform-origin: center; }
+  .flow-scene .iso-state.bump { animation: bump .45s cubic-bezier(.3, 1.6, .5, 1); transform-box: fill-box; transform-origin: center; }
+  @keyframes bump { 40% { scale: 1.08; } }
+  .flow-scene .iso-packet { pointer-events: none; }
+  .flow-scene .iso-actor { transition: opacity .35s, filter .35s; }
+  .flow-scene .iso-actor.dim { opacity: .25; filter: grayscale(.9); }
+  .flow-scene .iso-actor.offline:not(.dim) { filter: grayscale(1); }
+  .flow-scene .iso-actor.offline.dim { opacity: .18; }
+  .flow-scene .iso-bubble { animation: bubble-in .3s cubic-bezier(.3, 1.4, .5, 1) both; }
+  @keyframes bubble-in { from { opacity: 0; translate: 0 8px; } }
+  .flow-scene .iso-bubble-who { font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .04em; }
+  .flow-scene .iso-bubble-code { font: 700 14px var(--mono); }
+  .flow-scene.paused .iso-wire.active, .flow-scene.paused .iso-led.blink { animation-play-state: paused; }
+  .flow-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 14px 18px; border-bottom: var(--line); background: var(--white); }
+  .flow-badge { display: inline-block; font: 700 12px var(--mono); text-transform: uppercase; background: var(--ink); color: var(--white); padding: 2px 8px; }
+  .flow-caption { margin: 8px 0 0; min-height: 2.6em; font-size: 20px; line-height: 1.3; font-weight: 700; }
+  .flow-caption.in { animation: caption-in .35s ease both; }
+  @keyframes caption-in { from { opacity: 0; transform: translateY(6px); } }
+  .flow-pause { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border: var(--line); background: var(--white); box-shadow: 3px 3px 0 var(--ink); cursor: pointer; }
+  .flow-pause span { width: 14px; height: 16px; border-left: 5px solid var(--ink); border-right: 5px solid var(--ink); }
+  .flow-pause[aria-pressed="true"] { background: var(--violet); }
+  .flow-pause[aria-pressed="true"] span { width: 0; height: 0; border: 0; border-left: 14px solid var(--ink); border-top: 9px solid transparent; border-bottom: 9px solid transparent; margin-left: 4px; }
+  .flow-pause:active { transform: translate(3px, 3px); box-shadow: none; }
+  .flow-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: var(--line); background: var(--white); }
+  .flow-steps button { font: inherit; font-size: 15px; text-align: left; color: inherit; background: none; border: 0; padding: 14px 18px; cursor: pointer; transition: background .3s; }
+  .flow-steps button + button { border-left: var(--line); }
+  .flow-steps button:hover { background: #b8a6ff66; }
+  .flow-steps b { display: block; font: 700 13px var(--mono); text-transform: uppercase; margin-bottom: 4px; }
+  .flow-steps button[aria-current="true"] { background: var(--violet); }
+  .parts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .toc a { transition: background .2s, padding .2s; }
+  .toc a.active { background: var(--violet); padding-left: 18px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .js .reveal, .js .matrix tr.reveal, .js .matrix tr.reveal .st span { opacity: 1; transform: none; transition: none; }
+  }
+
   @media (max-width: 980px) {
     .hero-grid, .boot, .trace { grid-template-columns: minmax(0, 1fr); }
     .uses { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -270,6 +380,10 @@
     .toc a { border-bottom: 0; border-right: var(--hair); }
     .limits { grid-template-columns: minmax(0, 1fr); }
     .nav-links .opt { display: none; }
+    .parts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .flow-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .flow-steps button:nth-child(3) { border-left: 0; }
+    .flow-steps button:nth-child(n + 3) { border-top: var(--line); }
   }
   @media (max-width: 640px) {
     .matrix thead { display: none; }
@@ -287,6 +401,11 @@
     .step { grid-template-columns: minmax(0, 1fr); }
     .step-side { border-right: 0; border-bottom: var(--line); }
     .parts { grid-template-columns: minmax(0, 1fr); }
+    .flow-scroll { overflow-x: auto; scrollbar-width: none; }
+    .flow-scene svg { width: 760px; max-width: none; }
+    .flow-steps { grid-template-columns: minmax(0, 1fr); }
+    .flow-steps button + button { border-left: 0; border-top: var(--line); }
+    .flow-caption { font-size: 17px; min-height: 3.9em; }
     .layer { margin-left: calc(var(--i) * 10px); margin-right: calc((3 - var(--i)) * 10px); }
     .matrix td.st { width: auto; }
     .hero h1 { font-size: 42px; }
@@ -340,7 +459,7 @@
     </div>
 
     <figure class="flow-fig">
-      <svg viewBox="0 0 480 600" role="img" aria-labelledby="fig1-title">
+      <svg viewBox="0 0 480 600" role="img" aria-labelledby="fig1-title" data-hero>
         <title id="fig1-title">A static host sends the app once. In the browser, a request goes from the app's page through the service worker to the app's HTTP server and SQLite, and the response comes back. No server is involved.</title>
         <defs>
           <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#000"/></marker>
@@ -367,18 +486,18 @@
         <!-- request down on the left, response up on the right -->
         <line x1="110" y1="232" x2="110" y2="266" stroke="#000" stroke-width="3" marker-end="url(#head)"/>
         <line x1="260" y1="268" x2="260" y2="234" stroke="#000" stroke-width="3" marker-end="url(#head)"/>
-        <text x="118" y="254" class="t-mono">GET /guestbook</text>
-        <text x="268" y="254" class="t-mono">200</text>
+        <text x="118" y="254" class="t-mono h-label on" data-h="req">GET /guestbook</text>
+        <text x="268" y="254" class="t-mono h-label on" data-h="res">200</text>
         <line x1="110" y1="326" x2="110" y2="378" stroke="#000" stroke-width="3" marker-end="url(#head)"/>
         <line x1="260" y1="380" x2="260" y2="328" stroke="#000" stroke-width="3" marker-end="url(#head)"/>
 
-        <g class="node">
+        <g class="hnode" data-h="page">
           <rect x="38" y="178" width="300" height="54" fill="#000"/>
           <rect x="34" y="174" width="300" height="54" fill="var(--paper)" stroke="#000" stroke-width="3"/>
           <text x="48" y="197" class="t-head">Your app's pages</text>
           <text x="48" y="217" class="t-mono">an iframe · Inertia + React</text>
         </g>
-        <g class="node">
+        <g class="hnode" data-h="sw">
           <rect x="38" y="272" width="300" height="54" fill="#000"/>
           <rect x="34" y="268" width="300" height="54" fill="var(--pink)" stroke="#000" stroke-width="3"/>
           <text x="48" y="291" class="t-head">Service worker</text>
@@ -388,14 +507,14 @@
         <!-- the Web Worker that runs WebAssembly -->
         <rect x="22" y="352" width="324" height="208" fill="none" stroke="#000" stroke-width="2" stroke-dasharray="7 5"/>
         <text x="336" y="550" class="t-mono" text-anchor="end">WEB WORKER · WASMER RUNTIME</text>
-        <g class="node">
+        <g class="hnode" data-h="app">
           <rect x="38" y="386" width="300" height="54" fill="#000"/>
           <rect x="34" y="382" width="300" height="54" fill="var(--violet)" stroke="#000" stroke-width="3"/>
           <text x="48" y="405" class="t-head">app.wasm · HTTP :8000</text>
           <text x="48" y="425" class="t-mono">your router, middleware, handlers</text>
         </g>
         <line x1="184" y1="438" x2="184" y2="464" stroke="#000" stroke-width="3" marker-start="url(#head)" marker-end="url(#head)"/>
-        <g class="node">
+        <g class="hnode" data-h="db">
           <rect x="38" y="470" width="300" height="54" fill="#000"/>
           <rect x="34" y="466" width="300" height="54" fill="var(--yellow)" stroke="#000" stroke-width="3"/>
           <text x="48" y="489" class="t-head">SQLite</text>
@@ -404,9 +523,11 @@
 
         <!-- what is missing -->
         <g transform="rotate(-8 410 230)">
-          <rect x="362" y="200" width="98" height="58" fill="var(--red)" stroke="#000" stroke-width="3"/>
-          <text x="411" y="225" class="t-mono" text-anchor="middle">SERVERS</text>
-          <text x="411" y="250" class="t-big" text-anchor="middle">0</text>
+          <g class="h-stamp" data-h="stamp">
+            <rect x="362" y="200" width="98" height="58" fill="var(--red)" stroke="#000" stroke-width="3"/>
+            <text x="411" y="225" class="t-mono" text-anchor="middle">SERVERS</text>
+            <text x="411" y="250" class="t-big" text-anchor="middle">0</text>
+          </g>
         </g>
         <text x="362" y="318" class="t-mono">EACH VISITOR</text>
         <text x="362" y="338" class="t-small">gets their own</text>
@@ -419,10 +540,10 @@
 </div>
 
 <section style="padding-top:24px">
-  <div class="wrap boot">
-    <div class="term">
+  <div class="wrap boot" data-stagger>
+    <div class="term reveal">
       <div class="term-bar"><span>The live demo</span><a class="live" href="/demo/">open /demo/</a></div>
-<pre><span class="c"># the Laravel Rust starter app, with a guestbook</span>
+<pre data-boot><span class="c"># the Laravel Rust starter app, with a guestbook</span>
 <span class="y">$</span> laravel new example --rust
 <span class="y">$</span> npx laravel-rust-wasm build --app example
 
@@ -436,7 +557,7 @@
 <span class="f">GET</span>  /           <span class="ok">200</span>  the welcome page
 <span class="f">POST</span> /guestbook  <span class="ok">302</span>  validation, CSRF, SQLite</pre>
     </div>
-    <div class="spec">
+    <div class="spec reveal">
       <h3>Spec sheet</h3>
       <dl>
         <dt>Input</dt><dd>A Laravel Rust app that can use SQLite</dd>
@@ -459,11 +580,11 @@
       <h2>Why run the server in the browser?</h2>
       <p>Each visitor gets a complete copy of your app: its own server, its own database, its own sessions. Nothing is shared, so nothing needs a server, a cleanup job, or abuse protection.</p>
     </div>
-    <div class="uses">
-      <div class="use"><div class="n"><span>DEMOS</span><i></i></div><h3>Demos that cost nothing to host</h3><p>Put a working app on GitHub Pages. Visitors sign up, write data, and break things. Their data never leaves their browser.</p></div>
-      <div class="use"><div class="n"><span>DOCS</span><i></i></div><h3>Docs with the real app inside</h3><p>Show a feature in the app that implements it, next to its code, instead of in screenshots.</p></div>
-      <div class="use"><div class="n"><span>TRIALS</span><i></i></div><h3>Try before you install</h3><p>Let people use a package or a starter kit before they install a toolchain or clone a repository.</p></div>
-      <div class="use"><div class="n"><span>BUG REPORTS</span><i></i></div><h3>Bug reports you can open</h3><p>Share a link to an app in a known state, instead of steps to reproduce it.</p></div>
+    <div class="uses" data-stagger>
+      <div class="use reveal"><div class="n"><span>DEMOS</span><i></i></div><h3>Demos that cost nothing to host</h3><p>Put a working app on GitHub Pages. Visitors sign up, write data, and break things. Their data never leaves their browser.</p></div>
+      <div class="use reveal"><div class="n"><span>DOCS</span><i></i></div><h3>Docs with the real app inside</h3><p>Show a feature in the app that implements it, next to its code, instead of in screenshots.</p></div>
+      <div class="use reveal"><div class="n"><span>TRIALS</span><i></i></div><h3>Try before you install</h3><p>Let people use a package or a starter kit before they install a toolchain or clone a repository.</p></div>
+      <div class="use reveal"><div class="n"><span>BUG REPORTS</span><i></i></div><h3>Bug reports you can open</h3><p>Share a link to an app in a known state, instead of steps to reproduce it.</p></div>
     </div>
     <p class="note">Not for production. The data lives only in the browser, and each visitor runs their own copy. Use it to show an app, not to host one.</p>
   </div>
@@ -477,7 +598,7 @@
       <p>Two halves. On your machine, a build command turns your app into a bundle. In the browser, a runtime starts the bundle and connects it to the page.</p>
     </div>
 
-    <div class="lane build">
+    <div class="lane build reveal">
       <div class="lane-head"><span>A · Build — on your machine</span><span>npx laravel-rust-wasm build</span></div>
       <div class="flow" style="--n:4">
         <div class="node"><span class="id">A1</span><b>Your app</b><small>Unchanged. The build reads it and writes nothing back.</small></div>
@@ -487,7 +608,7 @@
       </div>
     </div>
 
-    <div class="lane run">
+    <div class="lane run reveal">
       <div class="lane-head"><span>B · Run — in the visitor's browser</span><span>mountApp() / startApp()</span></div>
       <div class="flow" style="--n:4">
         <div class="node"><span class="id">B1</span><b>Isolate the page</b><small>The service worker adds COOP and COEP. The page loads once more, the first time.</small></div>
@@ -497,23 +618,30 @@
       </div>
     </div>
 
-    <div class="trace">
-      <div>
-        <h3 style="margin:0 0 14px;font-size:24px">One request, hop by hop</h3>
-        <ol class="hops">
-          <li><div><b>Iframe</b>The app's page asks for <code>GET /notes</code>, as a normal browser request.</div></li>
-          <li class="sw"><div><b>Service worker</b>Takes the request. It adds the app's cookies, <code>X-Forwarded-Host</code>, and <code>Sec-Fetch-Site</code>.</div></li>
-          <li><div><b>Runtime</b>Sends it to port 8000 in the sandbox.</div></li>
-          <li class="app"><div><b>Your app</b>Router, middleware, handler, and a SQLite query, exactly as on a server.</div></li>
-          <li class="sw"><div><b>Service worker</b>Keeps <code>Set-Cookie</code>, removes <code>X-Frame-Options</code>, and answers the iframe.</div></li>
-        </ol>
+    <h3 class="sub">One request, step by step</h3>
+    <div class="flow-scene reveal" data-flow>
+      <div class="flow-head">
+        <div>
+          <span class="flow-badge" data-flow-badge>Step 1 of 4 · Load</span>
+          <p class="flow-caption" data-flow-caption aria-live="polite"></p>
+        </div>
+        <button type="button" class="flow-pause" data-flow-pause aria-pressed="false" aria-label="Pause the animation"><span></span></button>
       </div>
-      <div class="parts">
-        <div class="part"><h3>WASIX <span class="tag">runtime</span></h3><p>WebAssembly with sockets, threads, and files. That is what lets a Tokio HTTP server run unchanged.</p></div>
-        <div class="part"><h3>Service worker <span class="tag">network</span></h3><p>The app's network in the browser. Requests of every other page of your site go out unchanged.</p></div>
-        <div class="part"><h3>Isolation <span class="tag">static hosts</span></h3><p>The runtime needs <code>SharedArrayBuffer</code>, so the page must be cross-origin isolated. The worker adds those headers, so no host setup is needed.</p></div>
-        <div class="part"><h3>Cookie jar <span class="tag">sessions</span></h3><p>Browsers ignore <code>Set-Cookie</code> from a service worker. The worker keeps the cookies itself, so logins and CSRF work.</p></div>
+      <div class="flow-scroll">
+        <svg viewBox="-440 -36 880 532" role="img" aria-label="An isometric scene of the visitor's browser: the page, the service worker, your app as app.wasm in a Web Worker, and SQLite pass a request along. The static host sends the app once."></svg>
       </div>
+      <div class="flow-steps">
+        <button type="button" data-flow-step><b>1 · Load</b>The service worker installs. The runtime downloads <code>app.wasm</code> once.</button>
+        <button type="button" data-flow-step><b>2 · Boot</b>Your setup commands run. The app's server listens on :8000.</button>
+        <button type="button" data-flow-step><b>3 · Request</b>The service worker sends the iframe's request to the app.</button>
+        <button type="button" data-flow-step><b>4 · Response</b>The worker keeps the cookies, and answers the iframe.</button>
+      </div>
+    </div>
+    <div class="parts" data-stagger>
+      <div class="part reveal"><h3>WASIX <span class="tag">runtime</span></h3><p>WebAssembly with sockets, threads, and files. That is what lets a Tokio HTTP server run unchanged.</p></div>
+      <div class="part reveal"><h3>Service worker <span class="tag">network</span></h3><p>The app's network in the browser. Requests of every other page of your site go out unchanged.</p></div>
+      <div class="part reveal"><h3>Isolation <span class="tag">static hosts</span></h3><p>The runtime needs <code>SharedArrayBuffer</code>, so the page must be cross-origin isolated. The worker adds those headers, so no host setup is needed.</p></div>
+      <div class="part reveal"><h3>Cookie jar <span class="tag">sessions</span></h3><p>Browsers ignore <code>Set-Cookie</code> from a service worker. The worker keeps the cookies itself, so logins and CSRF work.</p></div>
     </div>
   </div>
 </section>
@@ -525,18 +653,18 @@
       <h2>Does your app fit?</h2>
       <p>If it runs on SQLite with sync or database queues, it most likely does. These are the parts that work in the browser, and the ones that don't build for WASIX.</p>
     </div>
-    <table class="matrix">
+    <table class="matrix" data-stagger>
       <thead><tr><th>Part of the app</th><th>Status</th><th>Notes</th></tr></thead>
       <tbody>
-        <tr><td>Routing, middleware, handlers</td><td class="st"><span class="yes">YES</span></td><td>Unchanged.</td></tr>
-        <tr><td>Inertia, React, Vite assets</td><td class="st"><span class="yes">YES</span></td><td>Build <code>public/build</code> first. It goes into the bundle.</td></tr>
-        <tr><td>SQLite</td><td class="st"><span class="yes">YES</span></td><td>Files in the sandbox. Several databases work too.</td></tr>
-        <tr><td>Sessions, login, CSRF</td><td class="st"><span class="yes">YES</span></td><td>Through the worker's cookie jar. Register the crate's <code>WasmServiceProvider</code>, so URLs use the page's origin.</td></tr>
-        <tr><td>Data between visits</td><td class="st"><span class="yes">YES</span></td><td>With <code>persist</code>: kept in the browser's IndexedDB.</td></tr>
-        <tr><td>Queued jobs</td><td class="st"><span class="part-ok">SYNC</span></td><td><code>QUEUE_CONNECTION=sync</code>. No worker process runs beside the server.</td></tr>
-        <tr><td>Scheduler</td><td class="st"><span class="no">NO</span></td><td>Only the server and your setup commands run.</td></tr>
-        <tr><td>PostgreSQL, MySQL, Redis, SQS</td><td class="st"><span class="no">NO</span></td><td>Their drivers don't build for WASIX.</td></tr>
-        <tr><td>DNS and outgoing sockets</td><td class="st"><span class="no">NO</span></td><td>The sandbox can't reach the network that way.</td></tr>
+        <tr class="reveal"><td>Routing, middleware, handlers</td><td class="st"><span class="yes">YES</span></td><td>Unchanged.</td></tr>
+        <tr class="reveal"><td>Inertia, React, Vite assets</td><td class="st"><span class="yes">YES</span></td><td>Build <code>public/build</code> first. It goes into the bundle.</td></tr>
+        <tr class="reveal"><td>SQLite</td><td class="st"><span class="yes">YES</span></td><td>Files in the sandbox. Several databases work too.</td></tr>
+        <tr class="reveal"><td>Sessions, login, CSRF</td><td class="st"><span class="yes">YES</span></td><td>Through the worker's cookie jar. Register the crate's <code>WasmServiceProvider</code>, so URLs use the page's origin.</td></tr>
+        <tr class="reveal"><td>Data between visits</td><td class="st"><span class="yes">YES</span></td><td>With <code>persist</code>: kept in the browser's IndexedDB.</td></tr>
+        <tr class="reveal"><td>Queued jobs</td><td class="st"><span class="part-ok">SYNC</span></td><td><code>QUEUE_CONNECTION=sync</code>. No worker process runs beside the server.</td></tr>
+        <tr class="reveal"><td>Scheduler</td><td class="st"><span class="no">NO</span></td><td>Only the server and your setup commands run.</td></tr>
+        <tr class="reveal"><td>PostgreSQL, MySQL, Redis, SQS</td><td class="st"><span class="no">NO</span></td><td>Their drivers don't build for WASIX.</td></tr>
+        <tr class="reveal"><td>DNS and outgoing sockets</td><td class="st"><span class="no">NO</span></td><td>The sandbox can't reach the network that way.</td></tr>
       </tbody>
     </table>
   </div>
@@ -549,8 +677,8 @@
       <h2>Get started</h2>
       <p>Add the crate to your app, build the bundle, add the Vite plugin to a page, and mount the app.</p>
     </div>
-    <div class="steps">
-      <div class="step">
+    <div class="steps" data-stagger>
+      <div class="step reveal">
         <div class="step-side"><span class="no">1</span><b>Add the crate</b><small>Browser settings, <code>in_browser()</code>, and the WASIX shims. No change on a server.</small></div>
         <div class="step-body">
 <pre>cargo add <span class="v">laravel-rust-wasm</span>
@@ -561,7 +689,7 @@
 })</pre>
         </div>
       </div>
-      <div class="step">
+      <div class="step reveal">
         <div class="step-side"><span class="no">2</span><b>Build the bundle</b><small>Needs cargo-wasix and wasixcc, once.</small></div>
         <div class="step-body">
 <pre><span class="c"># the toolchain, once</span>
@@ -574,7 +702,7 @@ npm run build
 npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
         </div>
       </div>
-      <div class="step">
+      <div class="step reveal">
         <div class="step-side"><span class="no">3</span><b>Add the Vite plugin</b><small>In the project of the page, next to Vite.</small></div>
         <div class="step-body">
           <div class="file">vite.config.js</div>
@@ -587,7 +715,7 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
 });</pre>
         </div>
       </div>
-      <div class="step">
+      <div class="step reveal">
         <div class="step-side"><span class="no">4</span><b>Mount the app</b><small>A start card with steps and a console, or your own UI with <code>startApp</code>.</small></div>
         <div class="step-body">
           <div class="file">main.js</div>
@@ -742,10 +870,10 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
 
         <article class="doc" id="r-limits">
           <h3>Limits</h3>
-          <div class="limits">
-            <div class="limit"><h3>Data stays in the browser</h3><p>Without <code>persist</code>, a reload starts with new databases. With it, the data stays in this browser only, and the browser may clear it. Links into the app open only in the same browser, while a page runs it.</p></div>
-            <div class="limit"><h3>One app per origin</h3><p>A second page that runs the app, or a reload, replaces the app of the first.</p></div>
-            <div class="limit"><h3>Alpha parts</h3><p>The Wasmer SDK is in alpha, and the WASIX toolchain is behind the newest Rust. The build skips the app's <code>rust-version</code> check.</p></div>
+          <div class="limits" data-stagger>
+            <div class="limit reveal"><h3>Data stays in the browser</h3><p>Without <code>persist</code>, a reload starts with new databases. With it, the data stays in this browser only, and the browser may clear it. Links into the app open only in the same browser, while a page runs it.</p></div>
+            <div class="limit reveal"><h3>One app per origin</h3><p>A second page that runs the app, or a reload, replaces the app of the first.</p></div>
+            <div class="limit reveal"><h3>Alpha parts</h3><p>The Wasmer SDK is in alpha, and the WASIX toolchain is behind the newest Rust. The build skips the app's <code>rust-version</code> check.</p></div>
           </div>
         </article>
       </div>
@@ -759,8 +887,8 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
       <span class="sec-no">More</span>
       <h2>Other packages</h2>
     </div>
-    <div class="others">
-      <div class="other">
+    <div class="others" data-stagger>
+      <div class="other reveal">
         <div>
           <h3>laravel-tenants</h3>
           <p>Database-per-tenant multi-tenancy for Laravel Rust, on PostgreSQL, MySQL, MariaDB, or SQLite. Its live demo runs with laravel-rust-wasm.</p>
@@ -771,7 +899,7 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
           <a href="https://github.com/mateffy/laravel-rust-tenants">GitHub</a>
         </div>
       </div>
-      <div class="other">
+      <div class="other reveal">
         <div>
           <h3>laravel-job-progress</h3>
           <p>Progress for Laravel queue jobs. A job writes its progress to the cache, your app shows it, and can cancel the job while it runs. The live demo runs Laravel in your browser.</p>
@@ -797,10 +925,6 @@ npx <span class="v">laravel-rust-wasm</span> build --out web/public/bundle</pre>
   </div>
 </footer>
 
-<script>
-  for (const code of document.querySelectorAll(':not(pre) > code')) {
-    if (code.textContent.length <= 24) code.classList.add('short');
-  }
-</script>
+<script type="module" src="/assets/site.js"></script>
 </body>
 </html>
